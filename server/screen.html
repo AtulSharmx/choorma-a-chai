@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Now ready — Choorma à Chai</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <!-- Plain HTML/CSS/ES5 on purpose: must run on old phones, tablets and smart TV browsers. -->
+    <style>
+      @font-face {
+        font-family: 'Barlow Condensed';
+        font-weight: 600;
+        src: url('/fonts/barlow-condensed-600.woff2') format('woff2'), url('/fonts/barlow-condensed-600.woff') format('woff');
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #2a1e17;
+        color: #ffffff;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      .wrap {
+        padding: 4vmin 5vmin;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 3vmin;
+        font-size: 7vmin;
+        font-weight: bold;
+      }
+      .tick {
+        display: inline-block;
+        width: 6vmin;
+        height: 6vmin;
+        line-height: 6vmin;
+        margin-right: 2vmin;
+        border-radius: 50%;
+        background: #2f8f5b;
+        font-size: 4.5vmin;
+        vertical-align: 0.4vmin;
+      }
+      #tokens {
+        font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .token {
+        display: inline-block;
+        margin: 2vmin 3vmin;
+        padding: 1vmin 3vmin;
+        border-radius: 2vmin;
+        font-size: 22vmin;
+      }
+      .token.latest {
+        background: #2f8f5b;
+      }
+      .empty {
+        margin-top: 10vmin;
+        font-size: 5vmin;
+        color: #c9bfb8;
+      }
+      .foot {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 2vmin;
+        font-size: 3vmin;
+        color: #c9bfb8;
+        text-align: center;
+      }
+      #sound-hint {
+        color: #e5a21a;
+      }
+      #offline {
+        display: none;
+        color: #e5a21a;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1><span class="tick">&#10003;</span>Now ready</h1>
+      <div id="tokens"></div>
+      <p id="empty" class="empty">No orders ready yet.</p>
+    </div>
+    <p class="foot">
+      <span id="sound-hint">Tap the screen once to turn on the ding.</span>
+      <span id="offline">Connection lost — trying again…</span>
+    </p>
+    <script src="/screen.js"></script>
+  </body>
+</html>
