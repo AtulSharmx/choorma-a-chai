@@ -51,7 +51,7 @@ setInterval(birthdays, 5 * 60_000);
 
 if (prod) {
   const dist = join(import.meta.dirname, '../dist');
-  app.use(express.static(dist));
+  app.use(express.static(dist, { redirect: false }));
   app.get('/{*path}', (_req, res) => res.sendFile(join(dist, 'index.html')));
 } else {
   const { createServer: createVite } = await import('vite');

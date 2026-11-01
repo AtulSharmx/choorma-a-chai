@@ -113,6 +113,10 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
   const canPayOnline = !!status?.onlinePayment && total > 0;
   const [payChoice, setPayChoice] = useState<'later' | 'upi'>('later');
   const payUpi = canPayOnline && payChoice === 'upi';
+  // Online payment can't stay selected if it is switched off or not set up.
+  useEffect(() => {
+    if (!canPayOnline && payChoice === 'upi') setPayChoice('later');
+  }, [canPayOnline]);
 
   const body = {
     type: type ?? undefined,
@@ -216,7 +220,7 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
     return (
       <main className="page checkout">
         <header className="page-head">
-          <Link to="/" className="icon-button" aria-label="Back to the menu">
+          <Link to="/menu" className="icon-button" aria-label="Back to the menu">
             <BackIcon />
           </Link>
           <h1>Your order</h1>
@@ -229,7 +233,7 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
             </button>
           )}
           {offerNote && <p className="error">{offerNote}</p>}
-          <Link to="/" className={me?.freeChai ? 'button outline-button' : 'button primary'}>
+          <Link to="/menu" className={me?.freeChai ? 'button outline-button' : 'button primary'}>
             See the menu
           </Link>
         </div>
@@ -239,7 +243,7 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
   return (
     <main className="page checkout">
       <header className="page-head">
-        <Link to="/" className="icon-button" aria-label="Back to the menu">
+        <Link to="/menu" className="icon-button" aria-label="Back to the menu">
           <BackIcon />
         </Link>
         <h1>Your order</h1>
@@ -281,7 +285,7 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
             </li>
           )}
         </ul>
-        <Link to="/" className="button outline-button">
+        <Link to="/menu" className="button outline-button">
           + Add more items
         </Link>
       </section>
@@ -517,20 +521,22 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
           <p>
             <b>Nothing to pay.</b> This one is on us.
           </p>
-        ) : canPayOnline ? (
+        ) : (
           <div className="choices" role="radiogroup" aria-label="Choose payment method">
             <Choice
               checked={payChoice === 'later'}
               onSelect={() => setPayChoice('later')}
-              title={type === 'delivery' ? 'Cash on delivery' : 'Pay at counter'}
+              title={type === 'delivery' ? 'Cash on delivery' : 'Pay on Counter'}
               hint="Cash or UPI"
             />
-            <Choice checked={payChoice === 'upi'} onSelect={() => setPayChoice('upi')} title="Pay now with UPI" hint="Google Pay, PhonePe, Paytm…" />
+            <Choice
+              checked={payChoice === 'upi'}
+              onSelect={() => setPayChoice('upi')}
+              title="Pay with UPI"
+              hint={canPayOnline ? 'Google Pay, PhonePe, Paytm…' : 'Not available right now'}
+              disabled={!canPayOnline}
+            />
           </div>
-        ) : (
-          <p>
-            <b>{type === 'delivery' ? 'Cash on delivery' : 'Pay at the counter'}</b> — cash or UPI.
-          </p>
         )}
       </section>
 

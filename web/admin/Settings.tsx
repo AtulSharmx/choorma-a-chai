@@ -194,7 +194,7 @@ function OnlinePayment({ on, save }: { on: boolean; save: (on: boolean) => void 
       </label>
       <p className="muted">
         {!keys?.configured
-          ? 'Razorpay keys are not set yet. Put RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the .env file (see DEPLOY.md), then restart.'
+          ? 'Not set up yet: your Razorpay account has to be connected first.'
           : keys.testMode
             ? 'Test keys are set: payments are pretend (no real money). Customers see “Pay now with UPI” at checkout when this is ON.'
             : 'Live keys are set: real money. Customers see “Pay now with UPI” at checkout when this is ON.'}{' '}
@@ -247,8 +247,8 @@ export function QrSheet() {
     if (onLaptop) api<{ url: string | null }>('/admin/settings/lan').then((r) => r.url && setUrl(r.url), () => {});
     api<Status>('/status').then(setStatus, () => {});
   }, []);
-  // The menu itself: the customer chooses pickup or home delivery in the cart.
-  const link = `${url.replace(/\/+$/, '')}/`;
+  // Straight to the menu, past the website: the customer chooses pickup or home delivery in the cart.
+  const link = `${url.replace(/\/+$/, '')}/menu`;
   useEffect(() => {
     QRCode.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#2a1e17', light: '#ffffff' } }).then(
       setSvg,

@@ -46,6 +46,10 @@ img {
   max-width: 100%;
 }
 
+small {
+  font-size: 14px;
+}
+
 /* ---------- controls ---------- */
 
 button,
@@ -579,6 +583,34 @@ label.check,
   font-size: 14px;
   color: var(--muted);
   text-align: center;
+}
+
+.menu-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 16px;
+  margin-top: 8px;
+}
+
+.menu-links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.not-found {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  min-height: 100dvh;
+}
+
+.not-found h1,
+.not-found p {
+  margin: 0;
 }
 
 .menu-page .bottom-bar {

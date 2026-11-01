@@ -1,5 +1,9 @@
 # Going live on Render
 
+> Looking for a **₹0/month** host? See **[FREE-HOSTING.md](FREE-HOSTING.md)**. Render's free plan
+> cannot keep a SQLite database (it has no persistent disk and sleeps), so this guide is for the paid
+> Render plan.
+
 The app runs as **one** Render web service with a **persistent disk** for the database and menu photos.
 Everything (customer site, admin, token screen, API) is the same service.
 

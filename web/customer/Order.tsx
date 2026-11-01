@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api } from '../api.ts';
+import { api, watchOrder } from '../api.ts';
 import { BellIcon, CheckIcon, ClockIcon, CloseIcon, CrossCircleIcon, FlameIcon, GiftIcon, KulhadIcon, PhoneIcon, ScooterIcon } from '../icons.tsx';
 import { Link, navigate } from '../nav.tsx';
 import { enablePush, pushKey, pushSupported, refreshPush } from '../push.ts';
@@ -86,9 +86,7 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
         () => setOrder(null),
       );
     fetchOrder();
-    const events = new EventSource(`/api/orders/${id}/events`); // reconnects by itself
-    events.onmessage = (e) => {
-      const status = JSON.parse(e.data).status;
+    return watchOrder(id, (status) => {
       const changed = last && last !== status;
       // Ring only on the change while this page is open, not when opening an order that is already ready.
       if (type && status === ALARM[type].status && changed) {
@@ -101,8 +99,7 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
         Promise.all([fetchOrder(), refreshMe()]).then(() => setEarned(true));
       last = status;
       setLiveStatus(status);
-    };
-    return () => events.close();
+    });
   }, [id]);
 
   if (order === undefined) return null;
@@ -111,7 +108,7 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
       <main className="page">
         <div className="card">
           <p>We couldn't find this order.</p>
-          <Link to="/" className="button primary">
+          <Link to="/menu" className="button primary">
             See the menu
           </Link>
         </div>
@@ -248,7 +245,7 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
       )}
 
       <div className="order-actions">
-        <Link to="/" className="button primary">
+        <Link to="/menu" className="button primary">
           Order something else
         </Link>
         {tel && (

@@ -1,10 +1,11 @@
 # Choorma à Chai — what the screens look like and how they flow
 
-This describes the UI only (what people see and tap), not the code. There are three surfaces:
+This describes the UI only (what people see and tap), not the code. There are four surfaces:
 
-1. **Customer app** — on the customer's phone, opened from the QR code. Address `/`.
+1. **Customer app** — on the customer's phone, opened from the QR code. Address `/menu`.
 2. **Dashboard** — on the counter laptop. Address `/admin`. Two logins: **Admin** (the owner) and **Staff** (the counter).
 3. **Token screen** — a TV, tablet or old phone near the counter. Address `/screen`.
+4. **Website** — the cafe's public page, for Google, Instagram and anyone who types the domain. Address `/`.
 
 ---
 
@@ -24,7 +25,7 @@ No sign-up and no password. The customer types a name and phone only at checkout
 ### How people arrive
 
 - **One QR code everywhere:** on every table, on the NFC tags, on posters in nearby PGs and buildings, and as a link shared on Instagram or WhatsApp. The printed card says: logo, **"Scan to order"**, "Pickup at the counter or home delivery within 500 m", the QR, the web address, and "Every Kulhad Starts A Conversation".
-- Scanning opens the **menu straight away**. There is no welcome page.
+- Scanning opens the **menu straight away**, at `/menu`, past the website.
 - Pickup or delivery is chosen later, in the checkout.
 
 ### Menu screen (top to bottom)
@@ -41,7 +42,7 @@ No sign-up and no password. The customer types a name and phone only at checkout
    - White with a brown left edge: the owner's offer text, for example "This week: 10% off with code CHAI10".
 5. **Choorma Special:** two bigger cards side by side (photo, name, price, an "Add" pill).
 6. **All other items:** compact rows with a small square photo on the left, the name, and the price ("₹59", or "₹20 – ₹40" for chai sizes). On the right is a pill: **Add**, or dark **"1 added"** (it bounces once when the count changes), or "Sold out". Every item has a real-looking photo matched to its name (free Unsplash photos, e.g. chai being poured into kulhads for Elaichi Chai, a milky tea with ginger for Adrak Chai, an Oreo shake with cookies on top). Only the two Choorma items show a neutral kulhad placeholder until the owner adds real photos.
-7. Small line at the bottom: "Photos are for reference only."
+7. Small line at the bottom: "Photos are for reference only.", then quiet links: About the cafe (the website), Contact, Terms, Privacy, Refunds.
 8. **Bottom of the screen (thumb reach):**
    - **Order tracker card** (only while an order is live): a white rounded card with a soft shadow. On the left a round status icon (clock, flame, scooter), in the middle **"Order #22"** and "Being prepared" (or "Received · starting soon", "On the way to you"), and on the right a dark **"Track ›"** pill. When the order is ready the whole card turns turmeric: **"READY — collect at the counter"**. It slides up when it appears, updates live, and opens the order screen.
    - **"View cart" bar** below it once something is added: **"View cart · 2 items … ₹60"**.
@@ -199,7 +200,7 @@ The screen is split in two.
 
 ### Dashboard frame
 
-- **Left sidebar** (dark brown, 256 px; collapses to icons with the ≡ button at the top; icons only on a phone):
+- **Left sidebar** (dark brown, 256 px). One click anywhere that isn't a link or button opens or closes it; so does sliding it with a finger or the mouse, a two-finger swipe on a touchpad, or the ≡ button. Closed, it shows icons with tooltips. On a phone it opens over the page, and tapping outside or choosing a screen closes it:
   - Top: the small cafe icon with "Choorma à Chai / Dashboard".
   - **Service:** Live Orders (with a turmeric badge counting new orders), Order History, Token screen ↗ (opens in a new tab).
   - **Manage:** Menu, Offers & Coupons, Customers, Notifications.
@@ -213,10 +214,9 @@ The screen is split in two.
 ### Live Orders (the main screen)
 
 **Header:**
-- "Live Orders" with the date under it ("Friday, 30 October").
-- Below it, one row of two boxed groups of switches. Each switch shows its state in words (ON / OFF):
-  - **"For customers":** Accepting orders, Delivery.
-  - **"This laptop":** Sound, Auto-print, and a 🖨 **Test print** button.
+- "Live Orders" with the date under it ("Friday, 30 October") on the left.
+- On the right, the two switches that change the shop, with the state in words: **Accepting orders** (or red **Not accepting orders**) and **Delivery on** (or red **Delivery off**).
+- Next to them a **This laptop** button. It opens a small menu with Sound, Auto-print and a 🖨 **Test print** button. If Sound or Auto-print is off, the button turns turmeric and says so ("Sound off").
 
 **Red or turmeric banners** when needed:
 - "Not accepting orders. Customers still see the menu…"
@@ -323,7 +323,26 @@ The screen is split in two.
 
 ---
 
-## 4. The whole journey, end to end
+## 4. Website (`/`, the cafe's public page)
+
+A plain, fast page, phone first. Everything on it comes from Settings and the menu.
+
+- **First screen, dark logo green, fills the whole screen:** the logo; "Choorma à Chai" in gold; the tagline **"Every Kulhad Starts A Conversation"** large in white; "Kulhad chai, choorma, coffee, shakes and snacks in Sector-69, Gurugram."; the status (green dot "Open · orders till 1:45 AM", or a hollow dot "Closed." with the reason); the owner's offer text if there is one; a gold **Order now** and **Call the cafe**; a small gold arrow at the bottom that scrolls down (it moves gently, and stays still when the phone has animations turned off). On a phone: logo on top, text below, centred, buttons full width. On a laptop: text on the left, logo large on the right.
+- **Slim bar:** comes up right after the first screen, then stays stuck to the top: small icon and "Choorma à Chai" on the left, a gold **Order now** on the right, a thin gold line under it.
+- **Choorma Special:** heading centred, two photo cards side by side (stacked on a phone), each with name, price and an **Order** button that opens the menu with that item's sheet open. A sold-out item shows "Sold out" instead.
+- **On the menu:** rows like a printed menu: "Chai ······ from ₹20 ›", with the first few items under each. Tapping a row opens the menu at that category. On a laptop the row turns white and the arrow moves a little on hover.
+- **Kulhad Club:** the same dark green card as in the app: 7 kulhads and a gold FREE place, "7 kulhads, then a Large Elaichi Chai is free (worth ₹40).", and a gold **See my card** button. This is the only place with kulhad icons.
+- **Pickup or home delivery:** the two ways, with the real radius, minimum and fee. Delivery is hidden when it is switched off.
+- **Find us:** "8 AM to 2 AM", last order time, the address, **Get directions**, **View on map** (both free Google Maps links) and **Call**.
+- **Footer, brown, four columns (stacked on a phone):** icon, name and tagline; address, phone and hours; Menu, My stamp card, Instagram; Terms, Privacy, Refunds, Contact. Bottom line: "© 2026 Choorma à Chai · Photos are for reference only."
+- **When the cafe is closed:** Order now and Order say **See the menu**.
+- **`/contact`, `/terms`, `/privacy`, `/refund`:** simple text pages with the cafe name and an **Order now** button on top.
+- **Unknown addresses:** "This page doesn't exist", with **See the menu** and **Go to the website**.
+- There is no link to the dashboard anywhere on the website.
+
+---
+
+## 5. The whole journey, end to end
 
 **Pickup (customer sitting in the cafe)**
 1. Scans the table QR → menu.

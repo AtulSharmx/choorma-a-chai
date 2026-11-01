@@ -90,7 +90,7 @@ export function Customers() {
                 <dl className="facts">
                   <dt>Visits</dt>
                   <dd>
-                    {c.visits} · last {new Date(c.lastOrderAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}
+                    {c.visits} · last order {new Date(c.lastOrderAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}
                   </dd>
                   <dt>Kulhad Club</dt>
                   <dd>

@@ -54,8 +54,8 @@ Chrome normally shows a print window every time. This special shortcut skips it.
 ## 5. Check it in the app
 
 1. Open the **Choorma Counter** shortcut → **Live Orders**.
-2. In the top bar, make sure **Auto-print: ON**.
-3. Press **Test print**. A slip with **#0** and "TEST PRINT" should come out straight away.
+2. In the top bar, press **This laptop** and make sure **Auto-print: ON**.
+3. In the same menu, press **Test print**. A slip with **#0** and "TEST PRINT" should come out straight away.
 4. Place a test order from a phone and press **Accept & print**: the kitchen slip prints.
    For a delivery order, a second slip prints with the address and **COLLECT ₹… (COD)**.
 
@@ -69,5 +69,5 @@ The slips have no prices on the kitchen copy and never the logo.
 | Nothing prints | Is the Epson the **default** printer (step 2)? Is it switched on, with paper, lid closed? Try Windows' test page. |
 | Long blank paper after every slip | Turn on **Paper Reduction → Bottom margin** (step 3). |
 | Text is tiny or cut off | Printing preferences → paper must be **80 mm** roll, not A4. |
-| No sound for new orders | Top bar: **Sound: ON**. Click once anywhere on the page. Check the laptop volume. |
+| No sound for new orders | Top bar → **This laptop** → **Sound: ON**. Click once anywhere on the page. Check the laptop volume. |
 | Want to print one more copy | Press **Reprint** on the order (Live Orders or Order History). |

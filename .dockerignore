@@ -1,0 +1,14 @@
+node_modules
+dist
+data
+backups
+.env
+.env.*
+!.env.example
+!.env.production.example
+.git
+.gitignore
+.claude
+*.md
+!README.md
+*.log

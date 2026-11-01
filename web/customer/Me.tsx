@@ -198,7 +198,7 @@ export function MePage({ me, status }: { me?: Me; status?: Status }) {
   return (
     <main className="page me">
       <header className="page-head">
-        <Link to="/" className="icon-button" aria-label="Back to the menu">
+        <Link to="/menu" className="icon-button" aria-label="Back to the menu">
           <BackIcon />
         </Link>
         <h1>My account</h1>
@@ -242,7 +242,7 @@ export function MePage({ me, status }: { me?: Me; status?: Status }) {
             No orders from this phone yet. Collect {KULHADS_FOR_REWARD} kulhads (one per order of ₹49 or more) and get a FREE
             Large Chai. Your card shows here after your first order.
           </p>
-          <Link to="/" className="button primary">
+          <Link to="/menu" className="button primary">
             See the menu
           </Link>
         </div>

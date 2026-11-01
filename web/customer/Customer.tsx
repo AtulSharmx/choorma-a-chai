@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CartLine, MenuItem } from '../../server/pricing.ts';
 import { api } from '../api.ts';
-import { usePath } from '../nav.tsx';
+import { Link, usePath } from '../nav.tsx';
 import { load, save } from '../storage.ts';
 import { Checkout } from './Cart.tsx';
 import { validLines, type Me, type OrderType, type Status } from './cart.ts';
@@ -29,7 +29,7 @@ const session = {
 };
 
 export function Customer() {
-  const path = usePath();
+  const path = usePath().replace(/\/+$/, ''); // "/menu/" and "/menu" are the same page
   const [menu, setMenu] = useState<MenuItem[]>();
   const [status, setStatus] = useState<Status>();
   const [me, setMe] = useState<Me>();
@@ -60,6 +60,7 @@ export function Customer() {
   if (path.startsWith('/order/'))
     return <OrderPage id={path.slice('/order/'.length)} me={me} refreshMe={refreshMe} status={status} />;
   if (path === '/me') return <MePage me={me} status={status} />;
+  if (path !== '/menu' && path !== '/cart') return <NotFound />;
   if (failed)
     return (
       <main className="page">
@@ -74,5 +75,21 @@ export function Customer() {
     return (
       <Checkout {...{ menu, cart, setCart, status, me, type, setType, located, locate }} onPlaced={refreshMe} />
     );
-  return <Menu menu={menu} cart={cart} setCart={setCart} status={status} me={me} />; // "/" and old "/menu" links
+  return <Menu menu={menu} cart={cart} setCart={setCart} status={status} me={me} />;
+}
+
+function NotFound() {
+  return (
+    <main className="page not-found">
+      <h1>This page doesn't exist</h1>
+      <p>Check the address, or go to the menu.</p>
+      <Link to="/menu" className="button primary">
+        See the menu
+      </Link>
+      {/* A plain link: the website is not part of this app. */}
+      <a href="/" className="button outline-button">
+        Go to the website
+      </a>
+    </main>
+  );
 }

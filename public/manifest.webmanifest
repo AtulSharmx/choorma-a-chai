@@ -1,7 +1,7 @@
 {
   "name": "Choorma à Chai",
   "short_name": "Choorma à Chai",
-  "start_url": "/",
+  "start_url": "/menu",
   "display": "standalone",
   "background_color": "#F5F5F3",
   "theme_color": "#2A1E17",

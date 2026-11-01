@@ -144,17 +144,20 @@ export function Reports() {
                   );
                 })}
               </div>
-              <table className="visually-hidden">
-                <caption>Orders by hour</caption>
-                <tbody>
-                  {shownHours.map((h) => (
-                    <tr key={h}>
-                      <th>{hourLabel(h)}</th>
-                      <td>{byHour.get(h) ?? 0}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {/* In a div: a table ignores the hidden size, and would give the card a scrollbar. */}
+              <div className="visually-hidden">
+                <table>
+                  <caption>Orders by hour</caption>
+                  <tbody>
+                    {shownHours.map((h) => (
+                      <tr key={h}>
+                        <th>{hourLabel(h)}</th>
+                        <td>{byHour.get(h) ?? 0}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           </>
         )}

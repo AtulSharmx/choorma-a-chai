@@ -116,7 +116,7 @@ export async function sendBirthdayWishes(db: DB, now: number) {
     await notify(db, { phone: c.phone }, {
       title: getSettings(db).cafeName,
       body: `Happy birthday week${name ? `, ${name}` : ''}! ₹${s.birthdayDiscount} off on orders of ₹${s.birthdayMinOrder} or more, all week.`,
-      url: '/',
+      url: '/menu',
     });
   }
 }
@@ -172,7 +172,7 @@ export function notificationsRouter(db: DB) {
     if (!text || text.length > 140) return void res.status(400).json({ error: 'Write a message of up to 140 characters.' });
     if (!pushKeys()) return void res.status(409).json({ error: 'Push notifications are off on this server.' });
     const subs = everyone();
-    const sent = await push(db, subs, { title: getSettings(db).cafeName, body: text, url: '/' }, 24 * 3600);
+    const sent = await push(db, subs, { title: getSettings(db).cafeName, body: text, url: '/menu' }, 24 * 3600);
     res.json({ sent, tried: subs.length });
   });
   return r;

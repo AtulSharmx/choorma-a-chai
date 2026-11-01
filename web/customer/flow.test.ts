@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeOrder, trackerText, checkoutProblem, closedText, judgeFix, type CheckoutState } from './flow.ts';
+import type { MenuItem } from '../../server/pricing.ts';
+import { activeOrder, trackerText, checkoutProblem, closedText, judgeFix, menuLink, type CheckoutState } from './flow.ts';
+
+test('links from the website: an item or a category, anything else is ignored', () => {
+  const menu = [{ id: 12, category: 'Cold Coffee' }, { id: 13, category: 'Mojito' }] as MenuItem[];
+  assert.equal(menuLink('?item=12', menu).item?.id, 12);
+  assert.equal(menuLink('?category=Cold%20Coffee', menu).category, 'Cold Coffee');
+  for (const bad of ['', '?item=99', '?item=abc', '?category=Nope', '?item=<script>']) assert.deepEqual(menuLink(bad, menu), { item: null, category: null });
+});
 
 test('current location vs the 500 m delivery area', () => {
   assert.equal(judgeFix(320, 15, 500), 'ok');

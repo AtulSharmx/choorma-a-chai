@@ -2,10 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { unitPrice, type CartLine, type MenuItem, type Size } from '../../server/pricing.ts';
 import { to12h } from '../../server/time.ts';
 import { CheckIcon, ChevronIcon, ClockIcon, CloseIcon, FlameIcon, GiftIcon, KulhadIcon, ScooterIcon, UserIcon } from '../icons.tsx';
+import { watchOrder } from '../api.ts';
 import { Link } from '../nav.tsx';
 import { addLine, cartTotal, itemCount, MAX_QTY, priceLabel, SIZE_NAMES, type Me, type Status } from './cart.ts';
 import { KULHADS_FOR_REWARD } from '../../server/pricing.ts';
-import { activeOrder, closedText, isLive, trackerText } from './flow.ts';
+import { activeOrder, closedText, isLive, menuLink, trackerText } from './flow.ts';
 import { claimReward, initialOf } from './Me.tsx';
 import { load } from '../storage.ts';
 
@@ -36,6 +37,15 @@ export function Menu({ menu, cart, setCart, status, me }: Props) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Links from the website. Waits for the status, because a closed cafe can't open an item.
+  useEffect(() => {
+    if (!status || !location.search) return;
+    const { item, category } = menuLink(location.search, menu);
+    if (item && !item.sold_out && !closed) setOpen(item);
+    if (category) document.getElementById(sectionId(category))?.scrollIntoView();
+    history.replaceState(null, '', location.pathname); // a reload shouldn't open it again
+  }, [status]);
 
   return (
     <div className="menu-page" style={{ '--head-h': `${headH}px` } as CSSProperties}>
@@ -157,6 +167,14 @@ export function Menu({ menu, cart, setCart, status, me }: Props) {
           )}
         {shown.length === 0 && <p className="empty">Nothing on the menu matches “{query.trim()}”.</p>}
         <p className="fine-print">Photos are for reference only.</p>
+        {/* Plain links: these pages are the website, not part of this app. */}
+        <nav className="menu-links" aria-label="About the cafe">
+          <a href="/">About the cafe</a>
+          <a href="/contact">Contact</a>
+          <a href="/terms">Terms</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/refund">Refunds</a>
+        </nav>
       </main>
 
       {/* Bottom, in thumb reach: the live order to track, then the cart. */}
@@ -199,9 +217,7 @@ function OrderTracker({ order }: { order: { id: string; token: number; status: s
   const [status, setStatus] = useState(order.status);
   useEffect(() => {
     setStatus(order.status);
-    const events = new EventSource(`/api/orders/${order.id}/events`);
-    events.onmessage = (e) => setStatus(JSON.parse(e.data).status);
-    return () => events.close();
+    return watchOrder(order.id, setStatus);
   }, [order.id]);
   if (!isLive(status)) return null;
   const { title, stage, ready } = trackerText({ token: order.token, status });

@@ -46,7 +46,7 @@ We go through these in order. At each step I tell you exactly what to click. You
 | 1 | ✅ Hosting chosen on 30 Oct 2026: **Railway** (section 3). | You | done |
 | 2 | Buy **`choormaachai.com`** at Cloudflare (section 3). | You | 15 min |
 | 3 | Collect the real data: prices, the two unclear item names, the exact cafe location pin, the cafe email, and photos if ready (section 5). | Owner | as long as needed |
-| 3b | Build the website and the new addresses, and check them on the laptop (section 11). | Me, with the owner's photos and text | 1 session |
+| 3b | ✅ Website and new addresses built and checked on the laptop, 30 Oct 2026 (section 11). Still to come: the owner's photos and text, and approval of the policy pages. | Me, then the owner | done |
 | 4 | You say **"done"**. I apply the lock and the cleanup (section 4), run all tests, and show you the result on the laptop. | Me | 1 session |
 | 5 | Put the code on GitHub as a **private** repository. The project is not in git yet; I give you the exact commands. | You + me | 15 min |
 | 6 | Create the Railway service with its volume and the settings from section 6 (section 3, "Setting up Railway"). | You + me | 30 min |
@@ -149,8 +149,9 @@ Today the QR page has an editable "Cafe address" box and a Wi-Fi testing note. A
 | `web/admin/LiveOrders.tsx:327`, `web/admin/OrderHistory.tsx:36`, `web/admin/Reports.tsx:21-22` | "Paid by cash / UPI (marked by hand)" labels. Only old test orders have them. | Remove together with the endpoint above. |
 | `web/customer/Cart.tsx:182`, `web/customer/cart.ts:35` | Saves `lastOrder` on the phone, but nothing reads it any more | Remove. |
 | `web/customer/Cart.tsx:144-145`, `web/customer/flow.ts:49-50` and `:72` | Two checkout fields (`payingOnline`, `paymentReady`) that are always "no", so the "Getting UPI ready…" line never shows | Remove. Also update `web/customer/flow.test.ts:45-46` and `:68-69`. |
-| Out-of-date code comments: `server/db.ts:40`, `server/settings.ts:27`, `web/customer/location.ts:59`, `web/customer/Menu.tsx:28` and `:189`, `web/customer/Cart.tsx:23`, `web/styles.css:327`, `web/admin/admin.css:1479`, and the stray blank line in `web/customer/Order.tsx:33` | They describe older versions of the screens | Correct them. |
+| Out-of-date code comments: `server/db.ts:40`, `server/settings.ts:27`, `web/customer/location.ts:59`, `web/customer/Menu.tsx:28` and `:197`, `web/customer/Cart.tsx:23`, `web/styles.css:327`, `web/admin/admin.css:1479`, and the stray blank line in `web/customer/Order.tsx:33` | They describe older versions of the screens | Correct them. |
 | `.claude/launch.json` | My laptop preview settings (test database paths) | Keep out of GitHub: add `.claude/` to `.gitignore`. |
+| `scripts/demo.mjs`, `npm run demo` | Temporary https link for showing the owner (Cloudflare quick tunnel, its own `data/demo.db`) | Remove. The live site doesn't need it. |
 
 ### 4C. Wording fixes (customers and staff see these)
 
@@ -230,7 +231,7 @@ Do all of the following in the **live** admin (step 9).
 | Item photos (55) | Free stock photos: 53 from Unsplash, 2 from Pexels (list in PHOTO_CREDITS.md) | Admin → Menu → Edit → Replace photo | Replace with the cafe's own photos when ready, Choorma first. A phone photo is fine; the app makes it small. |
 | Food type (veg / egg / non-veg) | Empty for every item (we never guess) | Admin → Menu → Edit → Food type | Owner fills it in. |
 | Item descriptions | Empty | Admin → Menu → Edit | Optional. |
-| Cafe location pin | 28.395833, 77.041361 (approximate, from the brief) | Admin → Settings → Cafe info | Stand at the cafe door, long-press in Google Maps, and copy the two numbers. **The 500 m delivery check measures from this point.** |
+| Cafe location pin | ✅ 28.395836, 77.041351, the exact Google Maps pin (30 Oct 2026). **The 500 m delivery check measures from this point.** | Already in the code, so the live site starts with it | Nothing to do. It can still be changed in Admin → Settings → Cafe info. |
 | Cafe phone and address | +91 8221868590, Plot No. 22… (from the brief) | Admin → Settings → Cafe info | Confirm. |
 | Hours | Opens 08:00, closes 02:00, last order 01:45, last delivery order 01:45, no off day | Admin → Settings → Hours | Confirm. |
 | Delivery | Within 500 m, minimum ₹79, free from ₹149, ₹20 fee below that | Admin → Settings → Delivery | Confirm. |
@@ -239,6 +240,9 @@ Do all of the following in the **live** admin (step 9).
 | Offer banner | Empty | Admin → Offers & Coupons | Write one, or leave it empty. |
 | Coupons | None | Admin → Offers & Coupons | Create real ones when wanted. |
 | Email for notifications | `mailto:owner@example.com` (dummy) | Hosting setting `VAPID_SUBJECT` | The cafe's real email. |
+| Website text and photos | None yet: the website uses the logo and the menu photos | Tell me; I add them | Cafe photos and a few lines about the cafe. The Instagram link is already in the footer. |
+| Business name and email on `/contact` | Only the cafe name, phone and address | Tell me; I add them | The legal business name and an email. Razorpay's review compares them. |
+| Policy pages (`/terms`, `/privacy`, `/refund`) | My draft, written from what the app really does. Not legal advice | Read them on the site | Owner reads and approves, or tells me what to change. |
 | Razorpay keys | **Test** keys (`rzp_test_…`) in the laptop's `.env` | Hosting settings | Live keys only on the server, never in GitHub (section 7). |
 
 ---
@@ -336,7 +340,7 @@ Then cancel or complete the test orders. They count in Reports for that day.
 
 ## 11. The website: one domain for everything
 
-Planned on 30 October 2026, **not built yet**. It changes one rule in the brief (CLAUDE.md section 6 says "No landing page: `/` opens the menu directly"). I update the brief when it is built.
+Built on 30 October 2026 and checked on the laptop. **It is not online yet.** It replaced the brief's "No landing page" rule (CLAUDE.md section 6 is updated).
 
 ### The addresses
 
@@ -354,23 +358,24 @@ Everything lives on one domain, as different paths of one app.
 - **Why the QR skips the website:** someone at a table wants to order, not read about the cafe.
 - **Why paths and not `admin.choormaachai.com`:** one app, one HTTPS certificate, one place to keep safe. A separate sub-address adds work and no real protection, because the server checks every login and role anyway (see the check below).
 
-### What gets built
+### What was built
 
-| Where | Change |
+| Where | What |
 |---|---|
-| New page at `/` and the four policy pages | Plain, fast pages like `/screen`, so they load quickly and Google can read them. **Needed from the owner:** cafe photos, a few lines about the cafe, the Instagram link. I draft the policy pages; the owner reads and approves them. |
-| `web/customer/Customer.tsx:77` | The menu moves from `/` to `/menu`. |
-| `web/customer/Cart.tsx:219`, `:232`, `:242`, `:284`; `web/customer/Me.tsx:201`, `:245`; `web/customer/Order.tsx:114`, `:251` | "Back to the menu" links go to `/menu`. |
-| `server/index.ts:54` | The menu photos live in a folder also called `/menu/`, so today `/menu` is redirected to `/menu/`. Switch that redirect off. Photo addresses stay the same. |
-| `public/manifest.webmanifest`, `public/sw.js:12`, `server/notify.ts:119`, `:175` | The Home Screen icon and notifications open `/menu`. |
-| `web/admin/Settings.tsx:251` | The QR code opens `PUBLIC_URL` + `/menu`. |
-| `web/customer/Customer.tsx:77` | Unknown addresses open a simple "page not found" with an **Order now** button (today they open the menu). |
-| `web/main.tsx:10` | Only `/admin` and `/admin/…` open the dashboard (today `/adminxyz` does too; harmless, but untidy). |
-| `CLAUDE.md`, `UI_GUIDE.md`, tests | Updated to match. |
+| `server/site.ts`, `public/site.css` | The website at `/` and the four policy pages. Plain pages made by the server, with no scripts, so they load quickly and Google can read them. Prices, hours, phone and rules come from Settings and the menu. |
+| `web/customer/Customer.tsx` | The menu moved from `/` to `/menu`. Unknown addresses show "This page doesn't exist", with **See the menu** and **Go to the website**. |
+| `Cart.tsx`, `Me.tsx`, `Order.tsx` | "Back to the menu" links go to `/menu`. |
+| `web/customer/Menu.tsx` | Quiet links under the menu: About the cafe, Contact, Terms, Privacy, Refunds. It also reads links from the website: `/menu?item=12` opens that item's sheet, `/menu?category=Mojito` jumps to that section. |
+| `server/index.ts` | The menu photos live in a folder also called `/menu/`, so I switched off the automatic redirect to `/menu/`. Photo addresses stay the same. |
+| `public/manifest.webmanifest`, `public/sw.js`, `server/notify.ts` | The Home Screen icon and offer notifications open `/menu`. |
+| `web/admin/Settings.tsx` | The QR code opens the address + `/menu`. The lock (section 4A) fixes that address to `PUBLIC_URL`. |
+| `web/main.tsx` | Only `/admin` and `/admin/…` open the dashboard. |
+| `public/robots.txt`, `public/og.jpg`, `public/fonts/` | Tells Google to skip the dashboard and order pages; the picture shown when the link is shared on WhatsApp; self-hosted Hind. |
+| `server/site.test.ts` | 5 new tests, including: anything the owner types is shown as text and never run as code. |
 
 ### The URL-tampering check (30 October 2026)
 
-I ran the app in live mode as a separate copy with its own empty database, then tried to get in by changing addresses. **176 checks: no real hole found.**
+I ran the app in live mode as a separate copy with its own empty database, then tried to get in by changing addresses. I ran it before building the website and again after. **176 checks: no real hole found.**
 
 | What I tried | Result |
 |---|---|
@@ -386,9 +391,7 @@ I ran the app in live mode as a separate copy with its own empty database, then 
 | Security headers on pages and API (15) | All present |
 | The real secret values from `.env` inside the files every visitor downloads, plus private words and source maps (10) | None |
 
-Two checks were flagged and both were false alarms:
-1. My test customer's name contained the word "secret".
-2. A help line in Settings mentions the **name** of the setting `RAZORPAY_KEY_SECRET`, not its value. The wording fix in section 4C removes it.
+One check is flagged, and it is a false alarm: a help line in Settings mentions the **name** of the setting `RAZORPAY_KEY_SECRET`, not its value. The wording fix in section 4C removes it.
 
 **Open on purpose:**
 - the `/admin` login page itself (protected by the password, and only 10 tries in 15 minutes);

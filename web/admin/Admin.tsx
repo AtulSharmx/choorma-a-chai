@@ -21,6 +21,7 @@ import {
 import { Link, usePath } from '../nav.tsx';
 import { load, save } from '../storage.ts';
 import { Customers } from './Customers.tsx';
+import { useSidebar } from './sidebar.ts';
 import { LiveOrders } from './LiveOrders.tsx';
 import { MenuManager } from './MenuManager.tsx';
 import { Notifications } from './Notifications.tsx';
@@ -107,7 +108,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
 }
 
 const ROLE_CARDS: { role: Role; icon: ReactNode; hint: string }[] = [
-  { role: 'counter', icon: <ReceiptIcon />, hint: 'Live orders, payments and sold-out items. Stays logged in all day.' },
+  { role: 'counter', icon: <ReceiptIcon />, hint: 'Live orders and sold-out items. Stays logged in all day.' },
   { role: 'owner', icon: <ShieldIcon />, hint: 'Everything, plus prices, reports and settings. Logs out after 15 min idle.' },
 ];
 
@@ -219,7 +220,7 @@ function Setup({ onDone }: { onDone: () => void }) {
             <PasswordField
               name="counterPassword"
               label="Staff password"
-              hint="For the counter laptop: live orders, payments and sold-out items."
+              hint="For the counter laptop: live orders and sold-out items."
               value={staff}
               onChange={(e) => setStaff(e.target.value)}
               minLength={8}
@@ -274,7 +275,7 @@ function PasswordField({ label, hint, show, onShow, ...input }: PasswordFieldPro
           aria-pressed={show}
           onClick={() => onShow(!show)}
         >
-          <EyeIcon off={show} />
+          <EyeIcon off={!show} />
         </button>
       </div>
       {caps && <p className="field-warn">Caps Lock is on</p>}
@@ -295,13 +296,17 @@ const Checks = ({ items }: { items: [boolean, string][] }) => (
 );
 
 function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void; testMode: boolean }) {
-  const [collapsed, setCollapsed] = useState(() => load('sidebarCollapsed', false));
+  const { collapsed, setCollapsed, rootRef, navProps } = useSidebar();
   const [newCount, setNewCount] = useState(0);
   const path = usePath();
   // Staff sees only Live Orders and the Menu's sold-out switches; the server checks the role too.
   const items = NAV.filter((p) => role === 'owner' || !p.ownerOnly);
   const page = items.find((p) => p.path === path && p.render);
   const logout = () => api('/auth/logout', {}).finally(onLogout);
+  useEffect(() => {
+    addEventListener('session-ended', onLogout);
+    return () => removeEventListener('session-ended', onLogout);
+  }, []);
 
   // Admin: log out after 15 minutes without touching the screen. The server enforces it too;
   // a ping while the admin is active keeps the server session alive.
@@ -327,8 +332,8 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
   }, [role]);
 
   return (
-    <div className={collapsed ? 'admin collapsed' : 'admin'}>
-      <nav className="sidebar" aria-label="Dashboard sections">
+    <div ref={rootRef} className={collapsed ? 'admin collapsed' : 'admin'}>
+      <nav className="sidebar" aria-label="Dashboard sections" {...navProps}>
         <div className="side-brand">
           <img src="/icon.svg" alt="" width="36" height="36" />
           <span className="side-label">
@@ -339,10 +344,7 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
             className="side-toggle"
             aria-expanded={!collapsed}
             aria-label={collapsed ? 'Show menu labels' : 'Hide menu labels'}
-            onClick={() => {
-              setCollapsed(!collapsed);
-              save('sidebarCollapsed', !collapsed);
-            }}
+            onClick={() => setCollapsed(!collapsed)}
           >
             <MenuIcon />
           </button>
@@ -354,7 +356,7 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
               .filter((p) => p.group === g)
               .map((p) =>
                 p.external ? (
-                  <a key={p.path} className="side-item" href={p.path} target="_blank">
+                  <a key={p.path} className="side-item" href={p.path} target="_blank" title={p.label}>
                     {p.icon}
                     <span className="side-label">{p.label} ↗</span>
                   </a>
@@ -362,6 +364,7 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
                   <Link
                     key={p.path}
                     to={p.path}
+                    title={p.label}
                     className={(page ? p === page : p.path === '/admin') ? 'side-item active' : 'side-item'}
                     aria-current={(page ? p === page : p.path === '/admin') ? 'page' : undefined}
                   >
@@ -390,6 +393,7 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
           </button>
         </div>
       </nav>
+      <div className="side-scrim" aria-hidden="true" onClick={() => setCollapsed(true)} />
       <div className="admin-main">
         {testMode && <p className="test-bar">Test mode — no real payments.</p>}
         {/* Live Orders stays mounted on other screens so new-order sounds keep working. */}

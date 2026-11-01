@@ -1,10 +1,20 @@
 import { judgeFix } from '../../server/geo.ts';
 import { normalizePhone } from '../../server/phone.ts';
 import { to12h } from '../../server/time.ts';
+import type { MenuItem } from '../../server/pricing.ts';
 import type { Me, OrderType, Status } from './cart.ts';
 
 // Plain rules behind the customer screens (no browser needed, so they are unit-tested).
 export { judgeFix }; // shared with the server, which checks the location again
+
+/** Links from the website: /menu?item=12 opens that item's sheet, /menu?category=Mojito jumps to that section. Anything unknown is ignored. */
+export function menuLink(search: string, menu: MenuItem[]) {
+  const q = new URLSearchParams(search);
+  return {
+    item: menu.find((i) => String(i.id) === q.get('item')) ?? null,
+    category: menu.find((i) => i.category === q.get('category'))?.category ?? null,
+  };
+}
 
 /** Still on its way to the customer (not collected, delivered or cancelled). */
 export const isLive = (status: string) => ['new', 'preparing', 'ready', 'out_for_delivery'].includes(status);

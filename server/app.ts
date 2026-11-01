@@ -13,6 +13,7 @@ import { onlinePaymentOn, validWebhook } from './payments.ts';
 import { rewardChai } from './pricing.ts';
 import { securityHeaders } from './security.ts';
 import { getSettings, settingsRouter } from './settings.ts';
+import { siteRouter } from './site.ts';
 import { businessDay, orderingClosedReason } from './time.ts';
 
 /** uploadsDir: menu photos the owner uploads (next to the database file). */
@@ -94,6 +95,8 @@ export function createApp(db: DB, setupCode: string | null, uploadsDir: string) 
     });
   });
   app.get('/screen', (_req, res) => res.sendFile(join(import.meta.dirname, 'screen.html')));
+
+  app.use(siteRouter(db)); // the public website: /, /contact, /terms, /privacy, /refund
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found.' });

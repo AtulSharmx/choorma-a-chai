@@ -213,13 +213,19 @@
   padding-right: 52px;
 }
 
+/* Edge adds its own eye: one is enough. */
+.password-input input::-ms-reveal,
+.password-input input::-ms-clear {
+  display: none;
+}
+
 .password-input .icon-button {
   position: absolute;
   top: 50%;
   right: 3px;
+  margin-top: -22px; /* half its height. Not a transform: pressing any button sets transform, which made this one jump away from the click */
   border-radius: 8px;
   color: var(--muted);
-  transform: translateY(-50%);
 }
 
 .auth-submit {
@@ -335,13 +341,14 @@
 /* ---------- shell: sidebar + main ---------- */
 
 .admin {
+  --side-w: 256px;
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
   min-height: 100dvh;
 }
 
 .admin.collapsed {
-  grid-template-columns: 76px minmax(0, 1fr);
+  --side-w: 76px;
 }
 
 .sidebar {
@@ -352,9 +359,63 @@
   flex-direction: column;
   gap: 16px;
   padding: 16px 12px 12px;
-  overflow-y: auto;
+  overflow: hidden auto;
   background: var(--brown);
   color: var(--side-text);
+  /* Click anywhere that isn't a link or button, or slide sideways (see sidebar.ts). */
+  cursor: w-resize;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.admin.collapsed .sidebar {
+  cursor: e-resize;
+}
+
+.admin.side-dragging .sidebar {
+  cursor: grabbing;
+}
+
+.sidebar a,
+.sidebar button {
+  cursor: pointer;
+}
+
+/* iPhones only send a tap to something that looks clickable. */
+@media (hover: none) {
+  .admin .sidebar,
+  .admin.collapsed .sidebar {
+    cursor: pointer;
+  }
+}
+
+@media (hover: hover) {
+  .sidebar:hover {
+    box-shadow: inset -2px 0 0 rgb(255 255 255 / 0.16);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin {
+    transition: grid-template-columns 0.18s ease;
+  }
+
+  .sidebar {
+    transition: width 0.18s ease;
+  }
+
+  .admin.side-dragging,
+  .admin.side-dragging .sidebar {
+    transition: none;
+  }
+}
+
+.side-label {
+  white-space: nowrap;
+}
+
+.side-scrim {
+  display: none;
 }
 
 .side-brand,
@@ -410,7 +471,7 @@
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -495,7 +556,6 @@
   display: none;
 }
 
-.admin.collapsed .side-item,
 .admin.collapsed .side-brand,
 .admin.collapsed .side-user {
   justify-content: center;
@@ -520,42 +580,41 @@
   font-size: 14px;
 }
 
+/* On a phone the rail stays where it is, and the open sidebar slides over the page. */
 @media (max-width: 700px) {
   .admin,
   .admin.collapsed {
     grid-template-columns: 64px minmax(0, 1fr);
   }
+  .admin.collapsed {
+    --side-w: 64px;
+  }
   .sidebar {
+    position: fixed;
+    left: 0;
+    z-index: 40;
+    width: var(--side-w);
     padding-inline: 8px;
   }
-  .admin .side-label {
+  .side-item {
+    padding-inline: 12px;
+  }
+  .admin-main {
+    grid-column: 2;
+  }
+  .side-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgb(0 0 0 / 0.45);
+  }
+  .admin.collapsed .side-scrim {
     display: none;
   }
   .ledger .stat {
     flex-basis: 120px;
     padding-inline: 14px;
-  }
-  .admin .side-item,
-  .admin .side-brand,
-  .admin .side-user {
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .admin .side-brand,
-  .admin .side-user {
-    flex-direction: column;
-    gap: 8px;
-  }
-  .side-brand .side-toggle {
-    display: none;
-  }
-  .side-user .side-toggle {
-    margin: 0;
-  }
-  .badge {
-    position: absolute;
-    top: 0;
-    right: 0;
   }
 }
 
@@ -593,12 +652,6 @@
 .topbar-title p {
   margin: 0;
   font-size: 15px;
-}
-
-/* Live Orders has more switches: they get their own row under the title. */
-.live .topbar {
-  flex-direction: column;
-  align-items: flex-start;
 }
 
 @media (max-width: 700px) {
@@ -668,6 +721,17 @@ button.narrow {
   gap: 12px 16px;
 }
 
+.password-form {
+  display: grid;
+  gap: 8px;
+  align-self: start;
+}
+
+.password-form button {
+  width: 100%;
+  padding-inline: 8px;
+}
+
 .form-grid select {
   min-height: 44px;
   padding: 6px 10px;
@@ -714,12 +778,12 @@ button.narrow {
 }
 
 .table .actions {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .table .actions button {
+  margin-left: 6px;
   padding: 4px 12px;
 }
 
@@ -737,7 +801,10 @@ button.narrow {
     border: 0;
   }
   .table .actions {
-    justify-content: flex-start;
+    text-align: left;
+  }
+  .table .actions button {
+    margin: 4px 6px 0 0;
   }
 }
 
@@ -886,7 +953,7 @@ label.button {
 
 .customer-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -899,6 +966,9 @@ label.button {
 }
 
 .customer header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--brown);
   font-weight: 600;
 }
@@ -957,7 +1027,7 @@ label.button {
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
 }
 
@@ -981,14 +1051,17 @@ label.button {
 
 .report-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  align-items: start;
   gap: 16px;
 }
 
 .table.bars th {
-  width: 9em;
+  min-width: 150px;
+  background: none;
   color: var(--brown);
   font-size: 16px;
+  font-weight: 500;
 }
 
 .bar-cell {
@@ -1043,7 +1116,7 @@ label.button {
 
 .hour-label {
   height: 20px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -1128,25 +1201,66 @@ label.button {
   gap: 10px;
 }
 
-/* "For customers" switches change the shop; "This laptop" ones change only this screen. */
-.control-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 12px;
-  padding: 0 6px 0 12px;
-  font-size: 15px;
+/* These two change what customers can do. */
+.shop-switch {
+  min-height: 46px;
+  padding: 0 14px 0 10px;
   border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.shop-switch.off {
+  border-color: #e3b7b1;
+  background: #fdf0ee;
+  color: var(--error);
+}
+
+/* Sound, auto-print and test print change only this laptop, so they wait behind one button. */
+.laptop-button {
+  min-height: 46px;
+  padding: 0 10px 0 12px;
+  border-color: var(--line);
   border-radius: 12px;
   background: var(--bg);
 }
 
-.control-group-label {
-  padding-right: 12px;
-  border-right: 1px solid var(--line);
+.laptop-button > svg:last-child {
+  transform: rotate(90deg);
+}
+
+.laptop-button.warn {
+  border-color: var(--new);
+  background: #fdf3dc;
+}
+
+.laptop-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 270px;
+  max-width: calc(100vw - 24px);
+  padding: 12px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--brown);
+  box-shadow: 0 10px 28px rgb(42 30 23 / 0.18);
+}
+
+.laptop-menu p {
+  margin: 0 0 4px;
   font-size: 14px;
-  line-height: 28px;
-  color: var(--muted);
+}
+
+.laptop-menu .switch {
+  display: flex;
+}
+
+.laptop-menu .small-button {
+  width: 100%;
+  margin-top: 6px;
 }
 
 .small-button {

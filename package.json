@@ -9,6 +9,7 @@
     "dev": "node --env-file-if-exists=.env server/index.ts",
     "build": "vite build",
     "start": "node --env-file-if-exists=.env server/index.ts",
+    "demo": "node scripts/demo.mjs",
     "test": "tsc --noEmit && node --test"
   },
   "dependencies": {

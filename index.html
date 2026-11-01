@@ -10,7 +10,12 @@
     <title>Choorma à Chai</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Shows while the app loads on a slow connection; React replaces it. -->
+    <div id="root">
+      <div style="min-height: 100dvh; display: grid; place-items: center; background: #f5f5f3">
+        <img src="/icon.svg" width="72" height="72" alt="Loading" />
+      </div>
+    </div>
     <script type="module" src="/web/main.tsx"></script>
   </body>
 </html>

@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /order/
+Disallow: /me
+Disallow: /cart
+Disallow: /screen

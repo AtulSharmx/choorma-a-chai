@@ -1,0 +1,6 @@
+# SITE_ADDRESS comes from .env, e.g. choormaachai.duckdns.org
+# Caddy gets a free HTTPS certificate from Let's Encrypt on its own.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

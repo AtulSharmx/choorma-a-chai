@@ -160,9 +160,19 @@ export const VolumeIcon = ({ size, off }: { size?: number; off?: boolean }) => (
 );
 export const EyeIcon = ({ off }: { off?: boolean }) => (
   <Svg size={20}>
-    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-    <circle cx="12" cy="12" r="3" />
-    {off && <path d="M4 4l16 16" />}
+    {off ? (
+      <>
+        <path d="M10.7 5.1A10.7 10.7 0 0 1 21.9 11.7a1 1 0 0 1 0 .6 10.7 10.7 0 0 1-1.4 2.5" />
+        <path d="M14.1 14.2a3 3 0 0 1-4.2-4.2" />
+        <path d="M17.5 17.5A10.7 10.7 0 0 1 2.1 12.3a1 1 0 0 1 0-.6 10.7 10.7 0 0 1 4.4-5.1" />
+        <path d="M2 2l20 20" />
+      </>
+    ) : (
+      <>
+        <path d="M2.1 12.3a1 1 0 0 1 0-.6 10.7 10.7 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.7 10.7 0 0 1-19.8 0z" />
+        <circle cx="12" cy="12" r="3" />
+      </>
+    )}
   </Svg>
 );
 export const ShieldIcon = ({ size }: { size?: number }) => (

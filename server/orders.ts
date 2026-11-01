@@ -17,9 +17,9 @@ export const orderBus = new EventEmitter().setMaxListeners(0);
 export { normalizePhone };
 
 // Cash-on-delivery protection.
-const STRIKES_TO_BLOCK = 2; // "customer not found / refused" twice → no more COD
-const NEW_CUSTOMER_DELIVERIES = 2; // until this many successful deliveries…
-const NEW_CUSTOMER_COD_CAP = 300; // …a COD order can be at most this much
+export const STRIKES_TO_BLOCK = 2; // "customer not found / refused" twice → no more COD
+export const NEW_CUSTOMER_DELIVERIES = 2; // until this many successful deliveries…
+export const NEW_CUSTOMER_COD_CAP = 300; // …a COD order can be at most this much
 
 function codProblem(db: DB, phone: string, total: number): string | null {
   const c = db.prepare('SELECT strikes, blocked FROM customers WHERE phone = ?').get(phone) as

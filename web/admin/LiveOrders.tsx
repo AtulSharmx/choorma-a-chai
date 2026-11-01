@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../api.ts';
-import { AlertIcon, CheckIcon, ClockIcon, FlameIcon, PinIcon, PrinterIcon } from '../icons.tsx';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { api, ApiError, liveEvents } from '../api.ts';
+import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, FlameIcon, PinIcon, PrinterIcon, ScreenIcon } from '../icons.tsx';
 import { playDing, unlockSound } from '../sound.ts';
 import { load, save } from '../storage.ts';
 import { formatPhone, Kot, locationText, printSlips, slipsFor, TEST_ORDER, type DeliveryInfo, type SlipOrder } from './print.tsx';
@@ -69,7 +69,10 @@ function sideAction(o: AdminOrder) {
   return { label: 'Cancel order', status: 'cancelled', ask: `Cancel order #${o.token}? The customer will see “Cancelled”.${refund}` };
 }
 const LATE_MINUTES = 10;
+// `now` only ticks every 30 seconds, so an order can be newer than it.
+const minutesSince = (now: number, ms: number) => Math.max(0, Math.floor((now - ms) / 60_000));
 const REMIND_MS = 30_000; // ding again while a new order is still unopened
+const CHECK_MS = 5_000; // orders still arrive quickly if the live connection dies or a network blocks it
 
 function useStored<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => load(key, initial));
@@ -110,18 +113,22 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
 
   useEffect(() => {
     refresh();
-    const events = new EventSource('/api/admin/events');
+    const events = liveEvents('/api/admin/events');
     events.onopen = refresh; // also catches up after a reconnect
     events.onmessage = refresh;
-    events.onerror = () => {
-      setOffline(true);
-      if (events.readyState === EventSource.CLOSED) refresh(); // e.g. logged out elsewhere
-    };
+    events.onerror = refresh; // refresh finds out whether we're really offline or logged out
+    const check = setInterval(refresh, CHECK_MS);
     const tick = setInterval(() => setNow(Date.now()), REMIND_MS);
+    const wentOffline = () => setOffline(true);
+    addEventListener('offline', wentOffline);
+    addEventListener('online', refresh);
     addEventListener('pointerdown', unlockSound, { once: true });
     return () => {
       events.close();
+      clearInterval(check);
       clearInterval(tick);
+      removeEventListener('offline', wentOffline);
+      removeEventListener('online', refresh);
     };
   }, []);
 
@@ -167,7 +174,7 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
     : '';
   // The strip above the board: what the counter needs at a glance.
   const waiting = orders.filter((o) => o.status === 'new' || o.status === 'preparing');
-  const longestWait = waiting.length ? Math.max(...waiting.map((o) => Math.floor((now - o.createdAt) / 60_000))) : null;
+  const longestWait = waiting.length ? Math.max(...waiting.map((o) => minutesSince(now, o.createdAt))) : null;
   const toCollect = orders.filter((o) => !o.paymentMethod).reduce((sum, o) => sum + o.total, 0);
 
   return (
@@ -178,26 +185,19 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
           <p className="muted">{day}</p>
         </div>
         <div className="topbar-controls">
-          {/* Shop switches change what customers see; the rest only affect this laptop. */}
-          <div className="control-group" role="group" aria-labelledby="shop-controls">
-            <span id="shop-controls" className="control-group-label">
-              For customers
-            </span>
-            <Switch
-              label="Accepting orders"
-              checked={live?.acceptingOrders ?? true}
-              onChange={(on) => api('/admin/switches', { acceptingOrders: on }).then(refresh, (e) => flash(e.message))}
-            />
-            <Switch
-              label="Delivery"
-              checked={live?.deliveryEnabled ?? true}
-              onChange={(on) => api('/admin/switches', { deliveryEnabled: on }).then(refresh, (e) => flash(e.message))}
-            />
-          </div>
-          <div className="control-group" role="group" aria-labelledby="laptop-controls">
-            <span id="laptop-controls" className="control-group-label">
-              This laptop
-            </span>
+          <ShopSwitch
+            on={live?.acceptingOrders ?? true}
+            onText="Accepting orders"
+            offText="Not accepting orders"
+            onChange={(on) => api('/admin/switches', { acceptingOrders: on }).then(refresh, (e) => flash(e.message))}
+          />
+          <ShopSwitch
+            on={live?.deliveryEnabled ?? true}
+            onText="Delivery on"
+            offText="Delivery off"
+            onChange={(on) => api('/admin/switches', { deliveryEnabled: on }).then(refresh, (e) => flash(e.message))}
+          />
+          <LaptopMenu warning={[!soundOn && 'Sound off', !autoPrint && 'Auto-print off'].filter(Boolean).join(', ')}>
             <Switch
               label="Sound"
               checked={soundOn}
@@ -210,7 +210,7 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
             <button className="small-button" onClick={() => printSlips(<Kot order={{ ...TEST_ORDER, createdAt: Date.now() }} test />)}>
               <PrinterIcon size={18} /> Test print
             </button>
-          </div>
+          </LaptopMenu>
         </div>
       </header>
 
@@ -241,7 +241,7 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
       )}
       {(notice || offline) && (
         <p className="banner warn" role="alert">
-          {notice || 'Connection problem — trying again…'}
+          {notice || 'No connection: new orders are not coming in. Trying again…'}
         </p>
       )}
 
@@ -303,6 +303,45 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
   );
 }
 
+/** Changes what customers can do, so it says the state in words and turns red when off. */
+function ShopSwitch(p: { on: boolean; onText: string; offText: string; onChange: (on: boolean) => void }) {
+  return (
+    <label className={p.on ? 'switch shop-switch' : 'switch shop-switch off'}>
+      <input type="checkbox" role="switch" checked={p.on} onChange={(e) => p.onChange(e.target.checked)} />
+      {p.on ? p.onText : p.offText}
+    </label>
+  );
+}
+
+const MENU_W = 270; // .laptop-menu in admin.css
+
+/** Settings for this laptop only, out of the way. If one that could cost an order is off, the button says so. */
+function LaptopMenu({ warning, children }: { warning: string; children: ReactNode }) {
+  const [place, setPlace] = useState<CSSProperties>();
+  return (
+    <>
+      <button
+        className={warning ? 'laptop-button warn' : 'laptop-button'}
+        popoverTarget="laptop-menu"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const w = document.documentElement.clientWidth;
+          setPlace({ top: r.bottom + 6, right: Math.max(12, Math.min(w - r.right, w - MENU_W - 12)) }); // stays on a narrow screen
+        }}
+      >
+        {warning ? <AlertIcon size={20} /> : <ScreenIcon />}
+        {warning || 'This laptop'}
+        <ChevronIcon size={16} />
+      </button>
+      {/* The browser closes it on an outside click or Esc. */}
+      <div id="laptop-menu" popover="auto" className="laptop-menu" style={place}>
+        <p className="muted">Only for this laptop. Customers don't see these.</p>
+        {children}
+      </div>
+    </>
+  );
+}
+
 type SlipProps = {
   o: AdminOrder;
   now: number;
@@ -351,7 +390,7 @@ function PayBox({ o }: { o: AdminOrder }) {
 
 /** A paper kitchen chit pinned on the rail. */
 function Slip({ o, now, action, sideLabel, onOpen, onAdvance, onReprint, onSide }: SlipProps) {
-  const minutes = Math.max(0, Math.floor((now - o.createdAt) / 60_000));
+  const minutes = minutesSince(now, o.createdAt);
   const unseen = o.status === 'new' && !o.seenAt;
   const d = o.delivery;
   const stage = d && (o.status === 'new' ? 'Waiting for accept' : o.status === 'out_for_delivery' ? 'Out for delivery' : '');

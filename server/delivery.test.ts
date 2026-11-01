@@ -5,7 +5,7 @@ import { SETUP_CODE, startTestServer } from './testServer.ts';
 
 mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-29T20:00:00+05:30') });
 
-const CAFE = { lat: 28.395833, lng: 77.041361 };
+const CAFE = { lat: 28.395836, lng: 77.041351 };
 const NEAR = { lat: CAFE.lat + 0.002, lng: CAFE.lng }; // ~222 m
 const FAR = { lat: CAFE.lat + 0.006, lng: CAFE.lng }; // ~667 m
 
