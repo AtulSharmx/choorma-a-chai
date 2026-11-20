@@ -1,6 +1,6 @@
 # Choorma à Chai: the final go-live document
 
-Written 30 October 2026, after a line-by-line read of every code file, test and document in this project and a walkthrough of the customer app, the dashboard and the token screen.
+Written 30 October 2026, after going through every code file, test and document in the project and walking the customer app, the dashboard and the token screen by hand.
 
 **Where things stand:** the whole app is built and all 77 tests pass. It runs only on the laptop, with test data and Razorpay **test** keys. Nothing is online yet: no domain and no hosting have been bought.
 
