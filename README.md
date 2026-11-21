@@ -15,7 +15,7 @@ the counter during a rush.
 
 ## The three surfaces
 
-All three are served by one Node process, so the café runs one thing, not four.
+All three are served by one Node process, so the café runs one thing, not three.
 
 | Surface | Address | Runs on |
 |---|---|---|
@@ -34,13 +34,39 @@ counter when the order is accepted.
 Loyalty is the Kulhad Club card: the customer's phone number is the identity, so there is
 nothing to carry and nothing to install.
 
+## Table QR codes
+
+Every table has its own QR code. The table number is inside the code, so the customer
+just scans and orders: nobody picks a table by hand. An order placed from Table 3's code
+shows up on the dashboard and on the kitchen slip as TABLE 3. Opened without a table's
+code, for example from the website, the menu can be browsed but not ordered from.
+
+| Table | QR code (print it and stick it on that table) | Opens |
+|---|---|---|
+| Table 1 | [`qr/table-1.png`](qr/table-1.png) | https://choorma-a-chai.onrender.com/menu?table=1 |
+| Table 2 | [`qr/table-2.png`](qr/table-2.png) | https://choorma-a-chai.onrender.com/menu?table=2 |
+| Table 3 | [`qr/table-3.png`](qr/table-3.png) | https://choorma-a-chai.onrender.com/menu?table=3 |
+| Table 4 | [`qr/table-4.png`](qr/table-4.png) | https://choorma-a-chai.onrender.com/menu?table=4 |
+
+<p>
+  <img src="qr/table-1.png" alt="Table 1 QR code" width="180">
+  <img src="qr/table-2.png" alt="Table 2 QR code" width="180">
+  <img src="qr/table-3.png" alt="Table 3 QR code" width="180">
+  <img src="qr/table-4.png" alt="Table 4 QR code" width="180">
+</p>
+
+The site's address is printed inside each code. If the address changes (a custom domain,
+for example), make new ones with `node scripts/table-qr.mjs https://new-address 4` and
+reprint them. The dashboard's Settings → QR codes page prints the same cards for whatever
+address the dashboard is open on.
+
 ## Running it locally
 
 Needs Node 22.18 or newer.
 
 ```bash
 npm install
-npm run dev        # serves all four surfaces
+npm run dev        # serves all three surfaces
 npm run demo       # seeds the menu and some orders to click through
 ```
 

@@ -53,7 +53,7 @@ export type CheckoutState = {
   items: number;
   soldOut: boolean;
   closed: string | null;
-  table: number | null; // null = no table QR scanned and none picked yet
+  table: number | null; // null = no table QR scanned
   name: string;
   phone: string;
   offerPending: boolean;
@@ -65,7 +65,7 @@ export type CheckoutState = {
 export function checkoutProblem(c: CheckoutState): string | null {
   if (!c.items) return 'Your cart is empty';
   if (c.closed) return c.closed;
-  if (!c.table) return 'Choose your table';
+  if (!c.table) return 'Scan the QR code on your table';
   if (c.soldOut) return 'Remove the sold-out item';
   if (!c.name.trim()) return 'Add your name';
   if (!c.phone.trim()) return 'Add your phone number';

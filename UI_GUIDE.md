@@ -61,8 +61,8 @@ No sign-up and no password. The customer types a name and phone only at checkout
 - **"+ Add more items"** goes back to the menu.
 
 **b) The table**
-- From a table QR: one line, **"Table 3"** · Change.
-- Without a table (or after Change): **"Which table are you at?"** with one radio card per table ("Table 1", "Table 2"…). Picking one closes the list.
+- From a table QR: one line, **"Table 3"**. The table can't be changed by hand; scanning another table's QR switches it.
+- Without a table: one line, **"To order, scan the QR code on your table."**
 
 **c) "Your details"**
 - Your name.
@@ -86,7 +86,7 @@ No sign-up and no password. The customer types a name and phone only at checkout
 
 **g) Sticky bottom button.**
 - The label is **"Place order · ₹150"**, **"Pay ₹150 with UPI"** or **"Get my free chai"**.
-- While something is missing, the button is greyed out and one bold line above it says what to fix, in this order: Your cart is empty → We're closed… → Choose your table → Remove the sold-out item → Add your name → Add your phone number → Check your phone number (10 digits) → Checking your offer… → Getting UPI ready….
+- While something is missing, the button is greyed out and one bold line above it says what to fix, in this order: Your cart is empty → We're closed… → Scan the QR code on your table → Remove the sold-out item → Add your name → Add your phone number → Check your phone number (10 digits) → Checking your offer… → Getting UPI ready….
 
 **Paying with UPI:**
 - The Razorpay payment sheet is prepared while the form is being filled, so the final tap opens it instantly, with no "pop-up blocked".
@@ -325,7 +325,7 @@ A plain, fast page, phone first. Everything on it comes from Settings and the me
 7. Staff brings the order to table 3 and taps **Served**, which also counts it as paid. The phone shows "Served. Enjoy!" and the **"+1 Kulhad earned!" popup** → "See my card" opens My account with the new kulhad stamping in.
 8. The customer pays at the counter when leaving (cash or UPI), or has already paid with UPI.
 
-**Without a table** (menu opened from the website or a shared link): the checkout asks **"Which table are you at?"** with one card per table, and the order button stays greyed out with "Choose your table" above it until one is picked.
+**Without a table** (menu opened from the website or a shared link): the menu can be browsed, but the checkout says **"To order, scan the QR code on your table."** and the order button stays greyed out with "Scan the QR code on your table" above it.
 
 **Free chai**
 - The 7th kulhad lands → the popup says "Your FREE Large Chai is ready!" (and a push) → My account shows the gold "FREE" ticket → the menu shows a gold strip and a profile badge.

@@ -18,8 +18,9 @@ export function Customer() {
   const [failed, setFailed] = useState(false);
   const [cart, setCartState] = useState<CartLine[]>(() => load('cart', []));
   // Each table's QR opens /menu?table=N. Read before the menu tidies the address bar; remembered for this
-  // browser tab, so a reload or the cart keeps it. Without one (website, shared link) the checkout asks.
-  const [table, setTableState] = useState<number | null>(() => {
+  // browser tab, so a reload or the cart keeps it. Without one (website, shared link) the menu can be
+  // browsed, but ordering needs the table's QR: nobody picks a table by hand.
+  const [table] = useState<number | null>(() => {
     const scanned = tableFrom(location.search);
     if (scanned) saveSession('table', scanned);
     return scanned ?? loadSession<number | null>('table', null);
@@ -27,10 +28,6 @@ export function Customer() {
   const setCart = (c: CartLine[]) => {
     setCartState(c);
     save('cart', c);
-  };
-  const setTable = (t: number) => {
-    setTableState(t);
-    saveSession('table', t);
   };
   const refreshMe = () => api<Me>('/me').then(setMe, () => {});
   // Only a table the cafe has now (the owner may have set fewer tables since).
@@ -61,7 +58,7 @@ export function Customer() {
   if (!menu) return null;
   if (path === '/cart')
     return (
-      <Checkout {...{ menu, cart, setCart, status, me, setTable }} table={tableNow} onPlaced={refreshMe} />
+      <Checkout {...{ menu, cart, setCart, status, me }} table={tableNow} onPlaced={refreshMe} />
     );
   return <Menu menu={menu} cart={cart} setCart={setCart} status={status} me={me} table={tableNow} />;
 }

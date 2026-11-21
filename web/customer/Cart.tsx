@@ -16,8 +16,7 @@ type Props = {
   setCart: (c: CartLine[]) => void;
   status?: Status;
   me?: Me;
-  table: number | null; // null = no valid table yet: the checkout asks for it
-  setTable: (t: number) => void;
+  table: number | null; // from the table's QR; null = opened without one, so no ordering
   onPlaced: () => void;
 };
 
@@ -25,13 +24,12 @@ type Discount = { kind: 'coupon'; code: string } | { kind: 'birthday' } | { kind
 type Quote = { subtotal: number; discount: number; total: number };
 
 /** The whole checkout on one screen, top to bottom; payment is the last choice. */
-export function Checkout({ menu, cart, setCart, status, me, table, setTable, onPlaced }: Props) {
+export function Checkout({ menu, cart, setCart, status, me, table, onPlaced }: Props) {
   const saved = load('customer', { name: '', phone: '' });
   const [name, setName] = useState(saved.name);
   const [phone, setPhone] = useState(saved.phone);
   const [note, setNote] = useState('');
   const [noteOpen, setNoteOpen] = useState(false);
-  const [pickingTable, setPickingTable] = useState(false); // "Change" was tapped
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -257,32 +255,14 @@ export function Checkout({ menu, cart, setCart, status, me, table, setTable, onP
         </Link>
       </section>
 
-      {/* b) the table: from its QR code, or picked here */}
+      {/* b) the table: only from its QR code, never picked by hand */}
       <section className="card">
-        {table && !pickingTable ? (
+        {table ? (
           <p>
-            <b>Table {table}</b> ·{' '}
-            <button type="button" className="link-button" onClick={() => setPickingTable(true)}>
-              Change
-            </button>
+            <b>Table {table}</b>
           </p>
         ) : (
-          <>
-            <h2>Which table are you at?</h2>
-            <div className="choices" role="radiogroup" aria-label="Which table are you at?">
-              {Array.from({ length: status?.tableCount ?? 0 }, (_, i) => i + 1).map((n) => (
-                <Choice
-                  key={n}
-                  checked={table === n}
-                  onSelect={() => {
-                    setTable(n);
-                    setPickingTable(false);
-                  }}
-                  title={`Table ${n}`}
-                />
-              ))}
-            </div>
-          </>
+          <p>To order, scan the QR code on your table.</p>
         )}
       </section>
 

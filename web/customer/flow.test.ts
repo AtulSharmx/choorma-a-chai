@@ -53,8 +53,8 @@ test('order button says what is missing, in screen order', () => {
   assert.equal(why({}), null);
   assert.equal(why({ items: 0 }), 'Your cart is empty');
   assert.equal(why({ closed: "We're closed — ordering opens at 8:00 AM" }), "We're closed — ordering opens at 8:00 AM");
-  assert.equal(why({ table: null }), 'Choose your table');
-  assert.equal(why({ table: null, soldOut: true }), 'Choose your table'); // the table comes first on the screen
+  assert.equal(why({ table: null }), 'Scan the QR code on your table');
+  assert.equal(why({ table: null, soldOut: true }), 'Scan the QR code on your table'); // the table comes first on the screen
   assert.equal(why({ name: '  ' }), 'Add your name');
   assert.equal(why({ phone: '' }), 'Add your phone number');
   assert.equal(why({ phone: '12345' }), 'Check your phone number (10 digits)');
