@@ -1,7 +1,9 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
+import { openDb } from './db.ts';
 import type { MenuItem } from './pricing.ts';
+import { getSettings } from './settings.ts';
 import { SETUP_CODE, startTestServer } from './testServer.ts';
 
 const at = (ist: string) => Date.parse(`${ist}:00+05:30`);
@@ -20,7 +22,7 @@ async function setup() {
   const order = async (o: object = {}) =>
     (
       await s.call('/api/orders', {
-        type: 'pickup',
+        table: 1,
         name: 'Asha',
         phone: '9876543210',
         lines: [{ itemId: item('Elaichi Chai'), size: 'M', qty: 2 }],
@@ -115,14 +117,31 @@ test('settings: owner only, checked, and customers see the change', async () => 
   assert.equal((await counter.call('/api/admin/settings')).status, 403);
   const save = (b: object) => owner.call('/api/admin/settings', b);
   assert.equal((await save({ openTime: '25:00' })).status, 400);
-  assert.equal((await save({ deliveryFee: -5 })).status, 400);
   assert.equal((await save({ acceptingOrders: false })).status, 400); // that's the Live Orders switch
   assert.equal((await save({ secret: 1 })).status, 400);
-  const r = await save({ deliveryFee: 25, cafePhone: ' +91 99999 00000 ', weeklyOffDay: 2, closeTime: '01:00' });
+  assert.equal((await save({ deliveryFee: 25 })).status, 400); // delivery and the online payment switch are gone
+  assert.equal((await save({ onlinePayment: true })).status, 400);
+  const r = await save({ tableCount: 6, cafePhone: ' +91 99999 00000 ', weeklyOffDay: 2, closeTime: '01:00' });
   assert.equal(r.status, 200);
   const status = (await call('/api/status')).body;
-  assert.deepEqual([status.delivery.fee, status.cafe.phone, status.closeTime], [25, '+91 99999 00000', '01:00']);
+  assert.deepEqual([status.tableCount, status.cafe.phone, status.closeTime], [6, '+91 99999 00000', '01:00']);
+  assert.equal('delivery' in status || 'deliveryClosedReason' in status, false);
   assert.equal((await owner.call('/api/admin/settings')).body.weeklyOffDay, 2);
+});
+
+test('tableCount accepts 1..50 only', async () => {
+  const { owner, call } = await setup();
+  assert.equal((await call('/api/status')).body.tableCount, 4); // default
+  for (const n of [0, 51, 2.5, '6', null])
+    assert.equal((await owner.call('/api/admin/settings', { tableCount: n })).status, 400, String(n));
+  for (const n of [1, 50]) assert.equal((await owner.call('/api/admin/settings', { tableCount: n })).status, 200, String(n));
+  assert.equal((await call('/api/status')).body.tableCount, 50);
+});
+
+test('getSettings ignores stale keys', () => {
+  const db = openDb(':memory:');
+  db.prepare("INSERT INTO settings (key, value) VALUES ('deliveryFee', '20')").run(); // from before tables
+  assert.equal('deliveryFee' in getSettings(db), false);
 });
 
 test('passwords: owner changes either one; whoever used the old one is logged out', async () => {
@@ -147,16 +166,19 @@ test('order history: by business day, token or phone (owner only)', async () => 
   mock.timers.setTime(at('2026-10-30T10:00'));
   await order();
   await relogin();
-  const history = async (q: string) => (await owner.call(`/api/admin/history?${q}`)).body as { token: number; day: string; phone: string }[];
+  const history = async (q: string) => (await owner.call(`/api/admin/history?${q}`)).body as { token: number; day: string; phone: string; table: number }[];
   assert.equal((await counter.call('/api/admin/history')).status, 403);
+  const [last] = await history('');
+  assert.equal(last.table, 1);
+  assert.equal('deliveryFee' in last || 'building' in last, false);
   assert.deepEqual((await history('day=2026-10-29')).map((o) => o.token), [2, 1]);
   assert.deepEqual((await history('day=2026-10-29&token=2')).map((o) => o.phone), ['9123456789']);
   assert.equal((await history('phone=43210')).length, 2);
   assert.equal((await history('')).length, 3);
 });
 
-test('customers: search, block / unblock, redeem free chai, birthday', async () => {
-  const { owner, counter, order, move, db, call, item } = await setup();
+test('customers: search, redeem free chai, birthday', async () => {
+  const { owner, counter, order, move, db } = await setup();
   const a = await order();
   await move(a.id, 'preparing', 'ready', 'completed');
   await order({ phone: '9123456789', name: 'Ravi' });
@@ -164,17 +186,11 @@ test('customers: search, block / unblock, redeem free chai, birthday', async () 
   const list = (await owner.call('/api/admin/customers?q=98765')).body;
   assert.equal(list.length, 1);
   assert.deepEqual(
-    [list[0].phone, list[0].name, list[0].visits, list[0].stamps, list[0].blocked],
-    ['9876543210', 'Asha', 1, 1, 0],
+    [list[0].phone, list[0].name, list[0].visits, list[0].stamps],
+    ['9876543210', 'Asha', 1, 1],
   );
-
-  const deliver = () =>
-    call('/api/orders', { type: 'delivery', name: 'Ravi', phone: '9123456789', address: { building: 'PG', flat: '1' }, lines: [{ itemId: item('Tandoori Burger'), qty: 1 }] });
-  await owner.call('/api/admin/customers/9123456789/block', { blocked: true });
-  assert.match((await deliver()).body.error, /not available for this number/);
-  db.prepare("UPDATE customers SET strikes = 2 WHERE phone = '9123456789'").run();
-  await owner.call('/api/admin/customers/9123456789/block', { blocked: false });
-  assert.equal((await deliver()).status, 201); // unblock also cleared the strikes
+  assert.deepEqual(Object.keys(list[0]).filter((k) => ['delivered', 'failed', 'strikes', 'blocked'].includes(k)), []);
+  assert.equal((await owner.call('/api/admin/customers/9123456789/block', { blocked: true })).status, 404); // no more blocking
 
   assert.match((await owner.call('/api/admin/customers/9876543210/redeem', {})).body.error, /7 kulhads/);
   db.prepare("UPDATE customers SET stamps = 8 WHERE phone = '9876543210'").run();
@@ -209,6 +225,7 @@ test('reports: today, this week (from Monday), this month — by business day', 
   const report = async (period: string) => (await owner.call(`/api/admin/reports?period=${period}`)).body;
   const today = await report('today');
   assert.deepEqual([today.from, today.orders, today.sales, today.cancelled], ['2026-10-29', 2, 209, 1]);
+  assert.equal('deliveries' in today, false);
   assert.deepEqual(today.payments, [
     { method: 'upi', orders: 1, amount: 149 },
     { method: 'unpaid', orders: 1, amount: 60 },

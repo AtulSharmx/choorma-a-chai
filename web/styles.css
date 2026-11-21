@@ -316,6 +316,16 @@ label.check,
   background: var(--error);
 }
 
+/* "Table 3": the table this tab ordered from (its QR code). */
+.pill.table-pill {
+  margin-top: 2px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--brown);
+  color: #fff;
+  font-weight: 600;
+}
+
 .profile-button {
   flex: none;
   display: inline-flex;
@@ -648,11 +658,6 @@ label.check,
   color: var(--preparing);
 }
 
-.status-out_for_delivery .tracker-icon {
-  background: #dcefe3;
-  color: var(--ready);
-}
-
 .tracker-text {
   display: grid;
   line-height: 1.3;
@@ -862,12 +867,6 @@ dialog.sheet::backdrop {
   background: var(--surface);
 }
 
-.danger-button {
-  width: 100%;
-  border-color: var(--error);
-  color: var(--error);
-}
-
 .link-button {
   min-height: 44px;
   padding: 4px 8px;
@@ -918,7 +917,7 @@ dialog.sheet::backdrop {
   border-bottom: 1px solid var(--line);
 }
 
-/* Pickup/delivery and payment: two big option cards. */
+/* The table and payment: big option cards. */
 .choices {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -970,83 +969,6 @@ dialog.sheet::backdrop {
 .choice-text small {
   font-size: 14px;
   color: var(--muted);
-}
-
-.delivery-box {
-  display: grid;
-  gap: 14px;
-}
-
-.delivery-box p {
-  margin: 0;
-}
-
-.nudge {
-  display: grid;
-  gap: 8px;
-}
-
-.meter {
-  height: 10px;
-  border-radius: 5px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.meter span {
-  display: block;
-  height: 100%;
-  background: var(--ready);
-}
-
-.locate {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--bg);
-}
-
-.locate p {
-  margin: 0;
-}
-
-/* "Use my current location": the main action of the delivery box. */
-.locate-button {
-  width: 100%;
-  min-height: 52px;
-  background: var(--brown);
-  color: #fff;
-  font-size: 17px;
-}
-
-.locating {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  font-weight: 600;
-}
-
-.locate-detail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
-}
-
-.locate-detail .link-button {
-  min-height: 36px;
-}
-
-.locate-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.locate-actions .primary {
-  grid-column: 1 / -1;
 }
 
 /* Offers: a coupon link, and suggestion cards for the free chai / birthday. */
@@ -1177,8 +1099,7 @@ dialog.sheet::backdrop {
   font-weight: 700;
 }
 
-.headline.status-cancelled,
-.headline.status-not_found {
+.headline.status-cancelled {
   color: var(--error);
   font-weight: 600;
 }
@@ -1243,9 +1164,7 @@ dialog.sheet::backdrop {
   box-shadow: 0 0 0 4px #dbe3ef;
 }
 
-.progress .now.status-ready .progress-mark,
-.progress .now.status-out_for_delivery .progress-mark,
-.progress .now.status-delivered .progress-mark {
+.progress .now.status-ready .progress-mark {
   color: #fff;
   border-color: var(--ready);
   background: var(--ready);
@@ -1726,16 +1645,6 @@ dialog.ready-alarm[open] {
 .ready-alarm h2 {
   margin: 0;
   font-size: 30px;
-}
-
-.ready-alarm p {
-  margin: 0;
-  font-size: 20px;
-}
-
-.ready-alarm .alarm-token {
-  font-size: 120px;
-  line-height: 1;
 }
 
 .ready-alarm button {

@@ -1,7 +1,6 @@
 # Printer setup — Epson TM-T82 (80 mm) on the counter laptop
 
 Goal: when staff tap **Accept**, the kitchen slip (KOT) prints by itself, with no print window.
-Delivery orders print a second slip for the delivery person.
 
 > The app cannot see whether the printer is switched on or connected (no browser can).
 > If a slip doesn't come out, check the printer — the app will not show a fake "printer connected" light.
@@ -56,8 +55,7 @@ Chrome normally shows a print window every time. This special shortcut skips it.
 1. Open the **Choorma Counter** shortcut → **Live Orders**.
 2. In the top bar, press **This laptop** and make sure **Auto-print: ON**.
 3. In the same menu, press **Test print**. A slip with **#0** and "TEST PRINT" should come out straight away.
-4. Place a test order from a phone and press **Accept & print**: the kitchen slip prints.
-   For a delivery order, a second slip prints with the address and **COLLECT ₹… (COD)**.
+4. Place a test order from a phone and press **Accept & print**: the kitchen slip prints, with **TABLE N** next to the token.
 
 The slips have no prices on the kitchen copy and never the logo.
 

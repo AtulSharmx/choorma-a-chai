@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { MenuItem } from '../../server/pricing.ts';
-import { activeOrder, trackerText, checkoutProblem, closedText, judgeFix, menuLink, type CheckoutState } from './flow.ts';
+import { activeOrder, trackerText, checkoutProblem, closedText, menuLink, tableFrom, validTable, type CheckoutState } from './flow.ts';
 
 test('links from the website: an item or a category, anything else is ignored', () => {
   const menu = [{ id: 12, category: 'Cold Coffee' }, { id: 13, category: 'Mojito' }] as MenuItem[];
@@ -10,23 +10,24 @@ test('links from the website: an item or a category, anything else is ignored', 
   for (const bad of ['', '?item=99', '?item=abc', '?category=Nope', '?item=<script>']) assert.deepEqual(menuLink(bad, menu), { item: null, category: null });
 });
 
-test('current location vs the 500 m delivery area', () => {
-  assert.equal(judgeFix(320, 15, 500), 'ok');
-  assert.equal(judgeFix(500, 15, 500), 'ok'); // right on the edge counts
-  assert.equal(judgeFix(520, 15, 500), 'far');
-  assert.equal(judgeFix(1400, 20, 500), 'far');
-  assert.equal(judgeFix(300, 350, 500), 'weak'); // too rough to say
-  assert.equal(judgeFix(800, 350, 500), 'weak'); // could be 450 m (inside) or 1.1 km
-  assert.equal(judgeFix(2000, 350, 500), 'far'); // even the nearest possible point is outside
+test('tableFrom: the table QR link gives a whole number from 1, anything else is ignored', () => {
+  assert.equal(tableFrom('?table=3'), 3);
+  assert.equal(tableFrom('?item=12&table=2'), 2);
+  for (const bad of ['?table=0', '?table=abc', '?table=3.5', '']) assert.equal(tableFrom(bad), null, bad);
 });
 
-test('order tracker: newest order not yet handed over', () => {
-  const o = (token: number, status: string) => ({ id: String(token), token, type: 'pickup' as const, status, total: 60, createdAt: 0 });
+test('validTable: a remembered table must still exist', () => {
+  assert.equal(validTable(4, 4), 4);
+  assert.equal(validTable(4, 3), null); // the owner has fewer tables now
+  assert.equal(validTable(null, 4), null);
+});
+
+test('order tracker: newest order not yet served', () => {
+  const o = (token: number, status: string) => ({ id: String(token), token, table: 3, status, total: 60, createdAt: 0 });
   assert.equal(activeOrder([o(23, 'completed'), o(22, 'preparing'), o(21, 'new')])?.token, 22);
-  assert.equal(activeOrder([o(23, 'completed'), o(22, 'cancelled'), o(21, 'delivered')]), null);
+  assert.equal(activeOrder([o(23, 'completed'), o(22, 'cancelled')]), null);
   assert.deepEqual(trackerText(o(22, 'preparing')), { title: 'Order #22', stage: 'Being prepared', ready: false });
-  assert.deepEqual(trackerText(o(22, 'out_for_delivery')), { title: 'Order #22', stage: 'On the way to you', ready: false });
-  assert.deepEqual(trackerText(o(22, 'ready')), { title: 'Order #22', stage: 'READY — collect at the counter', ready: true });
+  assert.deepEqual(trackerText(o(22, 'ready')), { title: 'Order #22', stage: 'Coming to your table', ready: true });
 });
 
 test('closed strip on the menu', () => {
@@ -41,14 +42,9 @@ test('order button says what is missing, in screen order', () => {
     items: 2,
     soldOut: false,
     closed: null,
-    type: 'pickup',
-    deliveryClosed: null,
-    belowMinimum: 0,
-    location: 'not_tried',
+    table: 3,
     name: 'Asha',
     phone: '98765 43210',
-    building: '',
-    flat: '',
     offerPending: false,
     payingOnline: false,
     paymentReady: false,
@@ -57,16 +53,8 @@ test('order button says what is missing, in screen order', () => {
   assert.equal(why({}), null);
   assert.equal(why({ items: 0 }), 'Your cart is empty');
   assert.equal(why({ closed: "We're closed — ordering opens at 8:00 AM" }), "We're closed — ordering opens at 8:00 AM");
-  assert.equal(why({ type: null }), 'Choose pickup or delivery');
-  assert.equal(why({ type: 'delivery', belowMinimum: 49 }), 'Add ₹49 more for delivery');
-  assert.equal(why({ type: 'delivery' }), 'Tap “Use my current location”');
-  assert.equal(why({ type: 'delivery', location: 'finding' }), 'Finding your location…');
-  assert.equal(why({ type: 'delivery', location: 'outside' }), "You're outside our delivery area");
-  const pg = { type: 'delivery' as const, location: 'inside' as const, building: 'Sunrise PG' };
-  assert.equal(why({ ...pg, flat: '' }), 'Add your flat or room number');
-  assert.equal(why({ ...pg, flat: '204' }), null);
-  // Location blocked or not exact: the order can still go, marked "not verified" for the counter.
-  assert.equal(why({ ...pg, flat: '204', location: 'unchecked' }), null);
+  assert.equal(why({ table: null }), 'Choose your table');
+  assert.equal(why({ table: null, soldOut: true }), 'Choose your table'); // the table comes first on the screen
   assert.equal(why({ name: '  ' }), 'Add your name');
   assert.equal(why({ phone: '' }), 'Add your phone number');
   assert.equal(why({ phone: '12345' }), 'Check your phone number (10 digits)');

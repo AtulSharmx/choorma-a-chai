@@ -1,7 +1,5 @@
 import { Router, type Request } from 'express';
 import { menuItems, type DB } from './db.ts';
-import { formatDistance } from './geo.ts';
-import { NEW_CUSTOMER_COD_CAP, NEW_CUSTOMER_DELIVERIES, STRIKES_TO_BLOCK } from './orders.ts';
 import { onlinePaymentOn } from './payments.ts';
 import { KULHADS_FOR_REWARD, rewardChai, type MenuItem } from './pricing.ts';
 import { getSettings, type Settings } from './settings.ts';
@@ -13,7 +11,7 @@ import { orderingClosedReason, to12h } from './time.ts';
 
 const HIGHLIGHT = 'Choorma Special'; // same category the menu highlights
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const UPDATED = '30 October 2026'; // of the policy pages: change it when their wording changes
+const UPDATED = '20 November 2026'; // of the policy pages: change it when their wording changes
 
 /** Safe HTML: whatever goes into an h`…` template is escaped, unless it is itself h`…`. */
 class Html {
@@ -111,9 +109,9 @@ const CHEVRON = (points: string) =>
 function home(req: Request, db: DB) {
   const s = getSettings(db);
   const items = menuItems(db);
-  const closed = orderingClosedReason(Date.now(), s, 'pickup');
+  const closed = orderingClosedReason(Date.now(), s);
   const cta = closed ? 'See the menu' : 'Order now';
-  const online = onlinePaymentOn(db);
+  const online = onlinePaymentOn();
   const chai = rewardChai(new Map(items.map((i) => [i.id, i])), s);
 
   const groups = new Map<string, MenuItem[]>();
@@ -126,7 +124,7 @@ function home(req: Request, db: DB) {
     s,
     {
       title: `${s.cafeName} | Kulhad chai in Sector-69, Gurugram`,
-      description: `Kulhad chai, choorma, coffee, shakes and snacks in Sector-69, Gurugram. Open ${shortTime(s.openTime)} to ${shortTime(s.closeTime)}. Order online for pickup or home delivery.`,
+      description: `Kulhad chai, choorma, coffee, shakes and snacks in Sector-69, Gurugram. Open ${shortTime(s.openTime)} to ${shortTime(s.closeTime)}. Order from your table.`,
       path: '/',
     },
     h`    <header class="hero">
@@ -207,7 +205,7 @@ function home(req: Request, db: DB) {
           <div class="club-text">
             <h2 id="club">Kulhad Club</h2>
             <p class="club-deal">${KULHADS_FOR_REWARD} kulhads, then a Large ${chai?.name ?? 'Chai'} is free${chai?.price_l && ` (worth ₹${chai.price_l})`}.</p>
-            <p class="club-rule">1 kulhad for each collected order of ₹49 or more, one a day. No sign-up: your mobile number is your card.</p>
+            <p class="club-rule">1 kulhad for each served order of ₹49 or more, one a day. No sign-up: your mobile number is your card.</p>
             <a class="btn btn-gold club-button" href="/me">See my card</a>
           </div>
           <ol class="kulhads" aria-hidden="true">
@@ -218,16 +216,16 @@ function home(req: Request, db: DB) {
       </section>
 
       <section class="wrap band" aria-labelledby="ways">
-        <h2 id="ways">Pickup or home delivery</h2>
+        <h2 id="ways">Order from your table</h2>
         <div class="ways">
           <div>
-            <h3>Pick up at the counter</h3>
-            <p>Order here, keep your token number, and collect when it's ready. Pay at the counter by cash or UPI${online && ', or online by UPI'}.</p>
+            <h3>Scan and order</h3>
+            <p>Scan the QR code on your table and order from your phone. We bring it to you.</p>
           </div>
-          ${s.deliveryEnabled && h`<div>
-            <h3>Home delivery</h3>
-            <p>Within ${formatDistance(s.deliveryRadiusM)} of the cafe. Minimum order ₹${s.deliveryMinOrder}. Free from ₹${s.freeDeliveryAbove}, ₹${s.deliveryFee} below that. Pay on delivery by cash or UPI${online && ', or online by UPI'}.</p>
-          </div>`}
+          <div>
+            <h3>Pay when you leave</h3>
+            <p>Pay at the counter by cash or UPI${online && ', or pay with UPI on your phone when you order'}.</p>
+          </div>
         </div>
       </section>
 
@@ -295,22 +293,19 @@ const terms = (req: Request, s: Settings) =>
     s,
     '/terms',
     'Terms',
-    `The rules for ordering from ${s.cafeName}: pickup, home delivery, payment and offers.`,
+    `The rules for ordering from ${s.cafeName}: at your table, payment and offers.`,
     h`      <p class="doc-date">Last updated ${UPDATED}</p>
       <p>These terms apply when you order from ${s.cafeName} on this website. By placing an order you agree to them.</p>
       <h2>Orders and prices</h2>
       <p>Prices are in Indian rupees and are final: no tax is added on top. The price you see when you place the order is the price you pay. Photos are for reference only, so your food may look different.</p>
       <p>We may refuse or cancel an order, for example if an item has run out. If you have already paid online, we refund you (see <a href="/refund">Refunds</a>).</p>
-      <h2>Pickup</h2>
-      <p>After ordering you get a token number. Show it at the counter when your order is ready.</p>
-      <h2>Home delivery</h2>
-      <p>We deliver within ${formatDistance(s.deliveryRadiusM)} of the cafe, measured in a straight line. The minimum order is ₹${s.deliveryMinOrder}. Delivery is free from ₹${s.freeDeliveryAbove} and costs ₹${s.deliveryFee} below that. The cafe must accept a delivery order before it is made, and may call you to confirm it. Please keep your phone with you.</p>
+      <h2>At your table</h2>
+      <p>Scan the QR code on your table and order from your phone. After ordering you get a token number, and we bring your order to your table.</p>
       <h2>Payment</h2>
-      <p>You can pay at the counter for pickup and on delivery for home delivery, by cash or UPI. When online payment is available, you can also pay by UPI through Razorpay.</p>
-      <p>A cash on delivery order can be up to ₹${NEW_CUSTOMER_COD_CAP} until a number has ${NEW_CUSTOMER_DELIVERIES} successful deliveries. If we can't find you or you refuse a delivery ${STRIKES_TO_BLOCK} times, cash on delivery stops for that number.</p>
+      <p>You can pay at the counter when you leave, by cash or UPI. When online payment is available, you can also pay by UPI through Razorpay when you order.</p>
       <h2>Offers</h2>
       <p>Only one discount applies to an order: a coupon, the birthday offer or the free chai.</p>
-      <p>Kulhad Club: you get 1 kulhad for each collected or delivered order of ₹49 or more, at most one a day for each mobile number. ${KULHADS_FOR_REWARD} kulhads earn 1 free Large chai, and the cafe chooses the flavour. Offers have no cash value, and we may change or end them.</p>
+      <p>Kulhad Club: you get 1 kulhad for each served order of ₹49 or more, at most one a day for each mobile number. ${KULHADS_FOR_REWARD} kulhads earn 1 free Large chai, and the cafe chooses the flavour. Offers have no cash value, and we may change or end them.</p>
       <h2>Changes</h2>
       <p>We may change the menu, prices and these terms. The terms in force when you place an order apply to that order. Indian law applies to these terms.</p>
       <h2>Questions</h2>
@@ -329,24 +324,23 @@ const privacy = (req: Request, s: Settings) =>
       <h2>What we collect</h2>
       <ul>
         <li>Your name and mobile number, for your order and your Kulhad Club card.</li>
-        <li>For home delivery: your address, and your phone's location if you allow it, to check that you are inside our delivery area.</li>
         <li>What you ordered and when.</li>
         <li>Your birthday, only if you give it: day and month, never the year.</li>
         <li>If you allow notifications: a code from your browser that lets us send them.</li>
       </ul>
       <h2>Who sees it</h2>
       <ul>
-        <li>The cafe's staff and owner, to make and deliver your order.</li>
+        <li>The cafe's staff and owner, to make and serve your order.</li>
         <li>Razorpay, if you pay online. They handle the payment; we never see your UPI PIN or bank details.</li>
         <li>The companies that run this website for us (hosting) and your browser's notification service.</li>
       </ul>
       <p>We don't sell your details, and we don't use advertising or tracking on this website.</p>
       <h2>What stays on your phone</h2>
-      <p>A cookie remembers your phone after you order, so you can see your orders and Kulhad Club card. Your cart, name and address are saved in your browser so you don't have to type them again. Clearing your browser's data removes them.</p>
+      <p>A cookie remembers your phone after you order, so you can see your orders and Kulhad Club card. Your cart and name are saved in your browser so you don't have to type them again. Clearing your browser's data removes them.</p>
       <h2>How long we keep it</h2>
       <p>We keep order records for as long as we need them for the cafe's accounts and your Kulhad Club card.</p>
       <h2>Your choices</h2>
-      <p>You can refuse location and notifications in your browser and still order. To correct or remove your details, call us on <a href="${telLink(s)}">${s.cafePhone}</a>. Records we must keep for the cafe's accounts may stay.</p>`,
+      <p>You can refuse notifications in your browser and still order. To correct or remove your details, call us on <a href="${telLink(s)}">${s.cafePhone}</a>. Records we must keep for the cafe's accounts may stay.</p>`,
   );
 
 const refund = (req: Request, s: Settings) =>
@@ -358,10 +352,7 @@ const refund = (req: Request, s: Settings) =>
     `How to cancel an order from ${s.cafeName}, and how refunds work.`,
     h`      <p class="doc-date">Last updated ${UPDATED}</p>
       <h2>Cancelling an order</h2>
-      <ul>
-        <li>Home delivery, paying on delivery: you can cancel for free on your order page until the cafe accepts the order.</li>
-        <li>Pickup orders, accepted orders and orders paid online: call us on <a href="${telLink(s)}">${s.cafePhone}</a>. Once your food is being made, we may not be able to cancel it.</li>
-      </ul>
+      <p>Tell the counter or call us on <a href="${telLink(s)}">${s.cafePhone}</a>. Once your food is being made, we may not be able to cancel it.</p>
       <h2>Refunds</h2>
       <p>If the cafe cancels an order you paid for online, we refund the full amount to the UPI account you paid from. Refunds usually take 5 to 7 working days to arrive, depending on your bank. If you paid in cash, we return it at the counter.</p>
       <h2>A problem with your food</h2>

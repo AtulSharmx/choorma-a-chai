@@ -21,10 +21,8 @@ export function ownerRouter(db: DB) {
     const p = typeof phone === 'string' && /^\d{3,10}$/.test(phone) ? `%${phone}%` : null;
     const orders = db
       .prepare(
-        `SELECT id, token, business_day AS day, type, status, name, phone, note, total, discount, delivery_fee AS deliveryFee,
-                payment_method AS paymentMethod, discount_kind AS discountKind, coupon_code AS couponCode,
-                created_at AS createdAt, address_building AS building, address_flat AS flat, address_landmark AS landmark,
-                lat, lng, distance_m AS distanceM, location_accuracy_m AS accuracyM
+        `SELECT id, token, business_day AS day, type, table_no AS "table", status, name, phone, note, total, discount,
+                payment_method AS paymentMethod, discount_kind AS discountKind, coupon_code AS couponCode, created_at AS createdAt
          FROM orders
          WHERE (@d IS NULL OR business_day = @d) AND (@t IS NULL OR token = @t) AND (@p IS NULL OR phone LIKE @p)
          ORDER BY created_at DESC LIMIT 100`,
@@ -40,11 +38,9 @@ export function ownerRouter(db: DB) {
       .prepare(
         `SELECT o.phone,
                 (SELECT name FROM orders WHERE phone = o.phone ORDER BY created_at DESC LIMIT 1) AS name,
-                COUNT(*) FILTER (WHERE o.status IN ('completed', 'delivered')) AS visits,
-                COUNT(*) FILTER (WHERE o.status = 'delivered') AS delivered,
-                COUNT(*) FILTER (WHERE o.status = 'not_found') AS failed,
+                COUNT(*) FILTER (WHERE o.status = 'completed') AS visits,
                 MAX(o.created_at) AS lastOrderAt,
-                COALESCE(c.stamps, 0) AS stamps, COALESCE(c.strikes, 0) AS strikes, COALESCE(c.blocked, 0) AS blocked,
+                COALESCE(c.stamps, 0) AS stamps,
                 c.birthday_day AS birthdayDay, c.birthday_month AS birthdayMonth
          FROM orders o LEFT JOIN customers c ON c.phone = o.phone
          WHERE o.phone LIKE ?
@@ -57,17 +53,6 @@ export function ownerRouter(db: DB) {
   const ensureCustomer = (phone: string) =>
     db.prepare('INSERT INTO customers (phone) VALUES (?) ON CONFLICT (phone) DO NOTHING').run(phone);
   const knownPhone = (phone: string) => /^\d{10}$/.test(phone) && !!db.prepare('SELECT 1 FROM orders WHERE phone = ?').get(phone);
-
-  // Block = no cash on delivery for this number. Unblock also clears its strikes.
-  r.post('/customers/:phone/block', owner, (req, res) => {
-    const phone = String(req.params.phone);
-    if (!knownPhone(phone)) return void res.status(404).json({ error: 'Customer not found.' });
-    if (typeof req.body?.blocked !== 'boolean') return void res.status(400).json({ error: 'Bad value.' });
-    ensureCustomer(phone);
-    if (req.body.blocked) db.prepare('UPDATE customers SET blocked = 1 WHERE phone = ?').run(phone);
-    else db.prepare('UPDATE customers SET blocked = 0, strikes = 0 WHERE phone = ?').run(phone);
-    res.json({ ok: true });
-  });
 
   // Free chai handed over at the counter: uses up a full card.
   r.post('/customers/:phone/redeem', owner, (req, res) => {
@@ -103,17 +88,16 @@ export function ownerRouter(db: DB) {
           ? new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * DAY_MS).toISOString().slice(0, 10)
           : today;
     const range = [from, today];
-    const DONE = "business_day BETWEEN ? AND ? AND status IN ('completed', 'delivered')";
+    const DONE = "business_day BETWEEN ? AND ? AND status = 'completed'";
 
     const totals = db
       .prepare(
-        `SELECT COUNT(*) AS orders, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(discount), 0) AS discounts,
-                COUNT(*) FILTER (WHERE type = 'delivery') AS deliveries
+        `SELECT COUNT(*) AS orders, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(discount), 0) AS discounts
          FROM orders WHERE ${DONE}`,
       )
       .get(...range);
     const cancelled = db
-      .prepare("SELECT COUNT(*) FROM orders WHERE business_day BETWEEN ? AND ? AND status IN ('cancelled', 'not_found')")
+      .prepare("SELECT COUNT(*) FROM orders WHERE business_day BETWEEN ? AND ? AND status = 'cancelled'")
       .pluck()
       .get(...range);
     const payments = db

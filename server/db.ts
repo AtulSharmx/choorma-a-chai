@@ -7,7 +7,7 @@ import type { MenuItem } from './pricing.ts';
 export type DB = Database.Database;
 
 // Append new migrations at the end; never edit one that has run on the real server.
-const MIGRATIONS = [
+export const MIGRATIONS = [
   `
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL); -- value is JSON
 
@@ -164,16 +164,73 @@ const MIGRATIONS = [
   ['Desi Ghee Choorma', 'Dry Fruit Choorma']
     .map((name) => `UPDATE items SET photo = '${stockPhoto(name)}' WHERE name = '${name}' AND photo IS NULL;`)
     .join('\n'),
+  // Table orders: type 'table' and table_no; 'points' for the coming Kulhad Club points. SQLite can't change a CHECK,
+  // so orders is rebuilt with the same columns (the delivery ones stay, unused). order_items points at orders: its
+  // foreign keys wait for the commit, and inserting the rows back into the new orders settles them.
+  `
+  PRAGMA defer_foreign_keys = ON;
+  CREATE TEMP TABLE orders_copy AS SELECT * FROM orders;
+  DROP TABLE orders;
+  CREATE TABLE orders (
+    id TEXT PRIMARY KEY, -- long random id: the only way to look an order up from outside
+    token INTEGER NOT NULL, -- daily number shown as #42, display only
+    business_day TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('pickup', 'delivery', 'table')), -- new orders are all 'table'
+    status TEXT NOT NULL DEFAULT 'new',
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    subtotal INTEGER NOT NULL, -- ₹, all amounts computed by the server
+    discount INTEGER NOT NULL DEFAULT 0,
+    delivery_fee INTEGER NOT NULL DEFAULT 0,
+    total INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    seen_at INTEGER, -- a staff member opened the new order
+    accepted_at INTEGER,
+    ready_at INTEGER,
+    closed_at INTEGER, -- completed or cancelled
+    payment_method TEXT CHECK (payment_method IN ('cash', 'upi', 'online')),
+    paid_at INTEGER,
+    address_building TEXT,
+    address_flat TEXT,
+    address_landmark TEXT,
+    lat REAL,
+    lng REAL,
+    distance_m INTEGER,
+    discount_kind TEXT CHECK (discount_kind IN ('coupon', 'birthday', 'free_chai', 'points')),
+    coupon_code TEXT,
+    device TEXT, -- customer_devices.id that placed it
+    stamped INTEGER NOT NULL DEFAULT 0,
+    payment_ref TEXT, -- Razorpay payment id when paid online
+    location_accuracy_m INTEGER,
+    table_no INTEGER, -- 1…tableCount; NULL for pickup / delivery orders from before tables
+    UNIQUE (business_day, token)
+  );
+  INSERT INTO orders (id, token, business_day, type, status, name, phone, note, subtotal, discount, delivery_fee, total,
+                      created_at, seen_at, accepted_at, ready_at, closed_at, payment_method, paid_at, address_building,
+                      address_flat, address_landmark, lat, lng, distance_m, discount_kind, coupon_code, device, stamped,
+                      payment_ref, location_accuracy_m)
+  SELECT id, token, business_day, type, status, name, phone, note, subtotal, discount, delivery_fee, total,
+         created_at, seen_at, accepted_at, ready_at, closed_at, payment_method, paid_at, address_building,
+         address_flat, address_landmark, lat, lng, distance_m, discount_kind, coupon_code, device, stamped,
+         payment_ref, location_accuracy_m
+  FROM orders_copy;
+  DROP TABLE orders_copy;
+  CREATE INDEX orders_phone ON orders (phone);
+  CREATE INDEX orders_status ON orders (status);
+  CREATE INDEX orders_device ON orders (device);
+  `,
 ];
 
-export function openDb(path: string): DB {
+/** upTo: run only the first N migrations (tests of a migration start from an older database). */
+export function openDb(path: string, upTo = MIGRATIONS.length): DB {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
 
   const version = db.pragma('user_version', { simple: true }) as number;
-  MIGRATIONS.slice(version).forEach((sql, i) =>
+  MIGRATIONS.slice(version, upTo).forEach((sql, i) =>
     db.transaction(() => {
       db.exec(sql);
       db.pragma(`user_version = ${version + i + 1}`);

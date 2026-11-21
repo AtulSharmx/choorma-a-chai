@@ -8,7 +8,6 @@ import { DEFAULT_SETTINGS } from './settings.ts';
 const menu = new Map(menuItems(openDb(':memory:')).map((i) => [i.id, i]));
 const id = (name: string) => [...menu.values()].find((i) => i.name === name)!.id;
 const base = {
-  type: 'pickup' as const,
   menu,
   settings: DEFAULT_SETTINGS,
   customer: { freeChai: false, birthday: null },
@@ -34,6 +33,7 @@ test('chai sizes and quantities', () => {
   const q = quote([{ itemId: id('Elaichi Chai'), size: 'M', qty: 2 }, { itemId: id('Kesar Chai'), size: 'L', qty: 1 }]);
   assert.equal(q.subtotal, 30 * 2 + 50);
   assert.equal(q.total, 110);
+  assert.deepEqual(Object.keys(q), ['lines', 'subtotal', 'discount', 'total']); // no delivery fee
   assert.deepEqual(q.lines[0], { itemId: id('Elaichi Chai'), name: 'Elaichi Chai', size: 'M', qty: 2, unitPrice: 30 });
 });
 
@@ -49,18 +49,6 @@ test('bad carts are rejected', () => {
   fails(() => quote([{ itemId: id('Oreo Shake'), qty: 1 }], { menu: soldOut }), /sold out/);
 });
 
-test('delivery minimum, fee and free delivery', () => {
-  const delivery = { type: 'delivery' as const };
-  fails(() => quote([{ itemId: id('Classic Cold Coffee'), qty: 1 }], delivery), /Minimum order for delivery is ₹79/); // ₹59
-  const at79 = quote([{ itemId: id('Tandoori Burger'), qty: 1 }], delivery);
-  assert.deepEqual([at79.subtotal, at79.deliveryFee, at79.total], [79, 20, 99]);
-  const at148 = quote([{ itemId: id('Tandoori Burger'), qty: 1 }, { itemId: id('Classic Mojito'), qty: 1 }], delivery);
-  assert.deepEqual([at148.subtotal, at148.deliveryFee], [148, 20]);
-  const at149 = quote([{ itemId: id('Dry Fruit Choorma'), qty: 1 }, { itemId: id('Tandoori Burger'), qty: 1 }], delivery);
-  assert.deepEqual([at149.subtotal, at149.deliveryFee, at149.total], [149, 0, 149]);
-  assert.equal(quote([{ itemId: id('Tandoori Burger'), qty: 1 }]).deliveryFee, 0); // pickup never pays a fee
-});
-
 test('coupons: flat, percent, minimum, expiry, inactive', () => {
   const cart = [{ itemId: id('Mix Sauce Pasta'), qty: 1 }, { itemId: id('Paan Chai'), size: 'S' as const, qty: 1 }]; // ₹154
   const use = (c: Partial<Coupon>) => quote(cart, { discount: { kind: 'coupon', code: 'X' }, coupon: coupon(c) });
@@ -74,13 +62,6 @@ test('coupons: flat, percent, minimum, expiry, inactive', () => {
   fails(() => use({ expires_on: '2026-10-28' }), /expired/);
   fails(() => use({ active: 0 }), /not valid/);
   fails(() => quote(cart, { discount: { kind: 'coupon', code: 'NOPE' } }), /not valid/);
-});
-
-test('free delivery and minimums use the subtotal before discount', () => {
-  // ₹160 of items, ₹20 coupon → still free delivery (owner's choice).
-  const cart = [{ itemId: id('Elaichi Chai'), size: 'S' as const, qty: 8 }];
-  const q = quote(cart, { type: 'delivery', discount: { kind: 'coupon', code: 'X' }, coupon: coupon({ value: 20 }) });
-  assert.deepEqual([q.subtotal, q.discount, q.deliveryFee, q.total], [160, 20, 0, 140]);
 });
 
 test('birthday offer: ₹50 off ₹149+, 3 days either side', () => {
@@ -106,10 +87,9 @@ test('Kulhad Club reward: a Large chai at ₹0, no flavour to pick, can be the w
   assert.equal(q.total, 49);
   assert.deepEqual(q.lines[1], { itemId: id('Elaichi Chai'), name: 'Elaichi Chai', size: 'L', qty: 1, unitPrice: 0 });
   const alone = quote([], { discount: free, customer: card });
-  assert.deepEqual([alone.lines.length, alone.total], [1, 0]); // a ₹0 pickup order
+  assert.deepEqual([alone.lines.length, alone.total], [1, 0]); // a ₹0 order
   fails(() => quote([], {}), /cart is empty/);
   fails(() => quote(cart, { discount: free }), /unlocks after 7 kulhads/);
-  fails(() => quote([], { discount: free, customer: card, type: 'delivery' }), /Minimum order for delivery/);
 });
 
 test("reward chai: the owner's choice; another chai if it's sold out", () => {

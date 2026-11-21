@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import express, { type ErrorRequestHandler } from 'express';
 import { adminRouter } from './admin.ts';
 import { authRouter } from './auth.ts';
@@ -47,7 +46,7 @@ export function createApp(db: DB, setupCode: string | null, uploadsDir: string) 
   app.get('/api/status', (_req, res) => {
     const s = getSettings(db);
     const now = Date.now();
-    const closedReason = orderingClosedReason(now, s, 'pickup');
+    const closedReason = orderingClosedReason(now, s);
     // Why ordering is closed, in the same order orderingClosedReason checks: switch, weekly off day, hours.
     const chai = rewardChai(new Map(menuItems(db).map((i) => [i.id, i])), s);
     const closed = !closedReason
@@ -60,20 +59,13 @@ export function createApp(db: DB, setupCode: string | null, uploadsDir: string) 
     res.json({
       closedReason,
       closed,
-      deliveryClosedReason: orderingClosedReason(now, s, 'delivery'),
       openTime: s.openTime,
       closeTime: s.closeTime,
       lastOrderTime: s.lastOrderTime,
       offerBanner: s.offerBanner,
-      onlinePayment: onlinePaymentOn(db),
+      onlinePayment: onlinePaymentOn(),
+      tableCount: s.tableCount,
       cafe: { name: s.cafeName, phone: s.cafePhone, address: s.cafeAddress },
-      delivery: {
-        minOrder: s.deliveryMinOrder,
-        freeAbove: s.freeDeliveryAbove,
-        fee: s.deliveryFee,
-        radiusM: s.deliveryRadiusM,
-        cafe: { lat: s.cafeLat, lng: s.cafeLng },
-      },
       // Kulhad Club: what the card promises ("FREE Large Elaichi Chai, worth ₹40"). null = every chai sold out.
       rewardChai: chai && { name: chai.name, price: chai.price_l },
     });
@@ -86,15 +78,6 @@ export function createApp(db: DB, setupCode: string | null, uploadsDir: string) 
   app.use('/api/admin/menu', menuAdminRouter(db, uploadsDir));
   app.use('/api/admin', ownerRouter(db));
   app.use('/api/admin', adminRouter(db));
-
-  // Counter token screen: a plain page so it runs on old phones and smart TVs. Token numbers only.
-  app.get('/api/screen', (_req, res) => {
-    res.set('Cache-Control', 'no-store');
-    res.json({
-      ready: db.prepare("SELECT token FROM orders WHERE status = 'ready' AND type = 'pickup' ORDER BY ready_at").pluck().all(),
-    });
-  });
-  app.get('/screen', (_req, res) => res.sendFile(join(import.meta.dirname, 'screen.html')));
 
   app.use(siteRouter(db)); // the public website: /, /contact, /terms, /privacy, /refund
 

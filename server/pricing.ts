@@ -1,5 +1,4 @@
 import type { Settings } from './settings.ts';
-import type { OrderType } from './time.ts';
 
 // The server always prices orders from its own menu; the client never sends prices.
 
@@ -71,7 +70,6 @@ export function inBirthdayWindow(day: string, b: { day: number; month: number })
 
 export function priceOrder(o: {
   lines: CartLine[];
-  type: OrderType;
   discount?: Discount;
   coupon?: Coupon; // looked up by the caller from discount.code
   customer: Customer;
@@ -79,7 +77,7 @@ export function priceOrder(o: {
   settings: Settings;
   day: string; // business day
 }) {
-  // The free chai may be ordered on its own (a ₹0 pickup order).
+  // The free chai may be ordered on its own (a ₹0 order).
   if (o.lines.length === 0 && o.discount?.kind !== 'free_chai') throw new PriceError('Your cart is empty.');
   if (o.lines.length > MAX_LINES) throw new PriceError('Too many items in one order.');
 
@@ -93,7 +91,7 @@ export function priceOrder(o: {
   });
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.qty, 0);
 
-  // All minimums and the free-delivery limit use the subtotal BEFORE any discount (owner's choice).
+  // Minimums use the subtotal BEFORE any discount (owner's choice).
   let discount = 0;
   const d = o.discount;
   if (d?.kind === 'coupon') {
@@ -116,12 +114,5 @@ export function priceOrder(o: {
   }
   discount = Math.min(discount, subtotal);
 
-  let deliveryFee = 0;
-  if (o.type === 'delivery') {
-    if (subtotal < o.settings.deliveryMinOrder)
-      throw new PriceError(`Minimum order for delivery is ₹${o.settings.deliveryMinOrder}.`);
-    if (subtotal < o.settings.freeDeliveryAbove) deliveryFee = o.settings.deliveryFee;
-  }
-
-  return { lines, subtotal, discount, deliveryFee, total: subtotal - discount + deliveryFee };
+  return { lines, subtotal, discount, total: subtotal - discount };
 }

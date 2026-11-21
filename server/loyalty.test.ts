@@ -19,7 +19,7 @@ async function setup() {
   const cart149 = [{ itemId: item('Dry Fruit Choorma'), qty: 1 }, { itemId: item('Tandoori Burger'), qty: 1 }];
   const customer = (phone = '9123456789') => {
     const c = s.client();
-    const order = (o: object = {}) => c.call('/api/orders', { type: 'pickup', name: 'Asha', phone, lines: chai60, ...o });
+    const order = (o: object = {}) => c.call('/api/orders', { table: 1, name: 'Asha', phone, lines: chai60, ...o });
     const me = async () => (await c.call('/api/me')).body;
     return { ...c, order, me };
   };
@@ -77,7 +77,7 @@ test('free Large chai after 7 kulhads: needs the card phone, uses a full card, c
   assert.equal((await c.me()).freeChai, true);
 
   const freeChai = { kind: 'free_chai' };
-  const quote = await c.call('/api/orders/quote', { type: 'pickup', lines: [{ itemId: item('Plain Maggie'), qty: 1 }], discount: freeChai });
+  const quote = await c.call('/api/orders/quote', { lines: [{ itemId: item('Plain Maggie'), qty: 1 }], discount: freeChai });
   assert.equal(quote.body.total, 49);
 
   const stranger = customer();
@@ -95,7 +95,7 @@ test('free Large chai after 7 kulhads: needs the card phone, uses a full card, c
   await move(r.body.id, 'cancelled');
   assert.equal(stamps(), 7);
 
-  // Just the free chai, nothing else: a ₹0 pickup order. No kulhad for it (under ₹49).
+  // Just the free chai, nothing else: a ₹0 order. No kulhad for it (under ₹49).
   const alone = await c.order({ lines: [], discount: freeChai });
   assert.equal(alone.status, 201);
   assert.equal((await c.call(`/api/orders/${alone.body.id}`)).body.total, 0);
@@ -172,9 +172,9 @@ test('coupons: owner only; flat or %, minimum, expiry, on/off, any letter case',
 
   const c = customer();
   const lines160 = [{ itemId: item('Elaichi Chai'), size: 'S', qty: 8 }];
-  const quote = (lines: object[]) => c.call('/api/orders/quote', { type: 'pickup', lines, discount: { kind: 'coupon', code: 'chai20' } });
+  const quote = (lines: object[]) => c.call('/api/orders/quote', { lines, discount: { kind: 'coupon', code: 'chai20' } });
   assert.match((await quote([{ itemId: item('Plain Maggie'), qty: 1 }])).body.error, /₹100 or more/);
-  assert.deepEqual((await quote(lines160)).body, { subtotal: 160, discount: 20, deliveryFee: 0, total: 140 });
+  assert.deepEqual((await quote(lines160)).body, { subtotal: 160, discount: 20, total: 140 });
 
   await c.order({ lines: lines160, discount: { kind: 'coupon', code: 'Chai20' } });
   assert.equal((await owner.call('/api/admin/offers')).body.coupons[0].uses, 1);

@@ -8,22 +8,16 @@ export type Settings = {
   cafeName: string;
   cafePhone: string;
   cafeAddress: string;
-  cafeLat: number; // delivery distance is measured from here
+  cafeLat: number; // the website's map links
   cafeLng: number;
   acceptingOrders: boolean; // manual ON/OFF switch
-  deliveryEnabled: boolean; // manual ON/OFF switch
+  tableCount: number; // tables 1…N, each with its own QR code
   openTime: string;
   closeTime: string; // shown to customers; ordering stops at lastOrderTime
   lastOrderTime: string; // new orders stop
-  deliveryCutoffTime: string;
   weeklyOffDay: number | null; // 0 = Sunday … 6 = Saturday, by business day; null = open every day
-  deliveryRadiusM: number; // straight line from the cafe
-  deliveryMinOrder: number;
-  freeDeliveryAbove: number;
-  deliveryFee: number;
   birthdayDiscount: number;
   birthdayMinOrder: number;
-  onlinePayment: boolean; // Razorpay; OFF by default, and only works when its keys are set
   offerBanner: string; // shown on the customer home screen when not empty
   rewardItemId: number | null; // Kulhad Club reward chai (served Large); null = Elaichi Chai
   birthdayWishesSentOn: string; // internal: business day the 09:30 birthday pushes last went out
@@ -36,27 +30,23 @@ export const DEFAULT_SETTINGS: Settings = {
   cafeLat: 28.395836,
   cafeLng: 77.041351,
   acceptingOrders: true,
-  deliveryEnabled: true,
+  tableCount: 4,
   openTime: '08:00',
   closeTime: '02:00',
   lastOrderTime: '01:45',
-  deliveryCutoffTime: '01:45',
   weeklyOffDay: null,
-  deliveryRadiusM: 500,
-  deliveryMinOrder: 79,
-  freeDeliveryAbove: 149,
-  deliveryFee: 20,
   birthdayDiscount: 50,
   birthdayMinOrder: 149,
-  onlinePayment: false,
   offerBanner: '',
   rewardItemId: null,
   birthdayWishesSentOn: '',
 };
 
+/** Only known keys: rows left from removed settings (delivery, the online payment switch) are ignored. */
 export function getSettings(db: DB): Settings {
   const rows = db.prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[];
-  return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value)])) };
+  const saved = rows.filter((r) => Object.hasOwn(DEFAULT_SETTINGS, r.key)).map((r) => [r.key, JSON.parse(r.value)]);
+  return { ...DEFAULT_SETTINGS, ...Object.fromEntries(saved) };
 }
 
 export function setSetting<K extends keyof Settings>(db: DB, key: K, value: Settings[K]) {
@@ -83,15 +73,10 @@ const EDITABLE: Partial<Record<keyof Settings, (v: unknown) => boolean>> = {
   openTime: time,
   closeTime: time,
   lastOrderTime: time,
-  deliveryCutoffTime: time,
   weeklyOffDay: (v) => v === null || int(0, 6)(v),
-  deliveryRadiusM: int(50, 20_000),
-  deliveryMinOrder: int(0, 10_000),
-  freeDeliveryAbove: int(0, 100_000),
-  deliveryFee: int(0, 1000),
+  tableCount: int(1, 50),
   birthdayDiscount: int(0, 5000),
   birthdayMinOrder: int(0, 100_000),
-  onlinePayment: (v) => typeof v === 'boolean',
   rewardItemId: (v) => v === null || int(1, 1_000_000)(v),
 };
 

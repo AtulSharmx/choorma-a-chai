@@ -1,22 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, watchOrder } from '../api.ts';
-import { BellIcon, CheckIcon, ClockIcon, CloseIcon, CrossCircleIcon, FlameIcon, GiftIcon, KulhadIcon, PhoneIcon, ScooterIcon } from '../icons.tsx';
+import { BellIcon, CheckIcon, ClockIcon, CloseIcon, CrossCircleIcon, FlameIcon, GiftIcon, KulhadIcon, PhoneIcon } from '../icons.tsx';
 import { Link, navigate } from '../nav.tsx';
 import { enablePush, pushKey, pushSupported, refreshPush } from '../push.ts';
 import { playDing, soundUnlocked, unlockSound } from '../sound.ts';
 import { save } from '../storage.ts';
 import { KULHADS_FOR_REWARD } from '../../server/pricing.ts';
-import { SIZE_NAMES, type Me, type OrderType, type Status } from './cart.ts';
+import { SIZE_NAMES, type Me, type Status } from './cart.ts';
 import { isLive } from './flow.ts';
 import { BirthdayAsk } from './Me.tsx';
 
 type PublicOrder = {
   token: number;
-  type: OrderType;
+  table: number | null; // null for old rows
   status: string;
   name: string;
   note: string;
-  deliveryFee: number;
   discount: number;
   discountKind: 'coupon' | 'birthday' | 'free_chai' | null;
   couponCode: string | null;
@@ -25,43 +24,22 @@ type PublicOrder = {
   yours: boolean; // placed from this phone
   total: number;
   createdAt: number;
-  building: string | null;
-  flat: string | null;
-  landmark: string | null;
   lines: { name: string; size: 'S' | 'M' | 'L' | null; qty: number; unitPrice: number }[];
 };
 
-
-// Progress: status is always text + icon, never colour alone.
-const STEPS: Record<OrderType, { status: string; label: string; icon: ReactNode }[]> = {
-  pickup: [
-    { status: 'new', label: 'Received', icon: <ClockIcon size={20} /> },
-    { status: 'preparing', label: 'Preparing', icon: <FlameIcon size={20} /> },
-    { status: 'ready', label: 'Ready', icon: <CheckIcon size={20} /> },
-  ],
-  delivery: [
-    { status: 'new', label: 'Received', icon: <ClockIcon size={20} /> },
-    { status: 'preparing', label: 'Preparing', icon: <FlameIcon size={20} /> },
-    { status: 'out_for_delivery', label: 'On the way', icon: <ScooterIcon size={20} /> },
-    { status: 'delivered', label: 'Delivered', icon: <CheckIcon size={20} /> },
-  ],
-};
+// Progress: status is always text + icon, never colour alone. While ready, the last step reads "Coming to your table".
+const STEPS: { status: string; label: string; icon: ReactNode }[] = [
+  { status: 'new', label: 'Received', icon: <ClockIcon size={20} /> },
+  { status: 'preparing', label: 'Preparing', icon: <FlameIcon size={20} /> },
+  { status: 'ready', label: 'Served', icon: <CheckIcon size={20} /> },
+];
 
 const HEADLINE: Record<string, string> = {
-  new: 'We have your order. The counter will start it shortly.',
+  new: 'We have your order. The kitchen will start it shortly.',
   preparing: 'Your order is being prepared.',
-  ready: 'Ready! Collect it at the counter.',
-  out_for_delivery: 'On the way — keep your phone close.',
-  completed: 'Collected. Enjoy!',
-  delivered: 'Delivered. Enjoy!',
+  ready: 'Ready! Coming to your table.',
+  completed: 'Served. Enjoy!',
   cancelled: 'This order was cancelled.',
-  not_found: "We couldn't deliver this order. Please call the cafe.",
-};
-
-// The in-page alarm: the moment the customer must act.
-const ALARM: Record<OrderType, { status: string; title: string; hint: string }> = {
-  pickup: { status: 'ready', title: 'Your order is ready!', hint: 'Collect it at the counter.' },
-  delivery: { status: 'out_for_delivery', title: 'Your order is on the way!', hint: 'Keep your phone close.' },
 };
 
 type Props = { id: string; me?: Me; refreshMe: () => Promise<unknown> | void; status?: Status };
@@ -72,30 +50,21 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
   const [alarm, setAlarm] = useState(false);
   const [earned, setEarned] = useState(false); // handed over while open: maybe a kulhad to celebrate
   const [soundReady, setSoundReady] = useState(soundUnlocked);
-  const [cancelError, setCancelError] = useState('');
 
   useEffect(() => {
-    let type: OrderType | undefined;
     let last: string | undefined;
-    const fetchOrder = () =>
-      api<PublicOrder>(`/orders/${id}`).then(
-        (o) => {
-          type = o.type;
-          setOrder(o);
-        },
-        () => setOrder(null),
-      );
+    const fetchOrder = () => api<PublicOrder>(`/orders/${id}`).then(setOrder, () => setOrder(null));
     fetchOrder();
     return watchOrder(id, (status) => {
       const changed = last && last !== status;
       // Ring only on the change while this page is open, not when opening an order that is already ready.
-      if (type && status === ALARM[type].status && changed) {
+      if (status === 'ready' && changed) {
         setAlarm(true);
         playDing(3).catch(() => {});
         navigator.vibrate?.([400, 200, 400, 200, 800]);
       }
-      // Handed over: a kulhad may land now. Fetch the order and the card again, then show the popup.
-      if (changed && (status === 'completed' || status === 'delivered'))
+      // Served: a kulhad may land now. Fetch the order and the card again, then show the popup.
+      if (changed && status === 'completed')
         Promise.all([fetchOrder(), refreshMe()]).then(() => setEarned(true));
       last = status;
       setLiveStatus(status);
@@ -117,28 +86,17 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
 
   const status = liveStatus ?? order.status;
   const live = isLive(status);
-  const isDelivery = order.type === 'delivery';
-  const steps = STEPS[order.type];
-  // Collected pickup orders: every step done.
-  const stepIndex = status === 'completed' ? steps.length : steps.findIndex((s) => s.status === status);
-  const failed = status === 'cancelled' || status === 'not_found';
+  // Served: every step done.
+  const stepIndex = status === 'completed' ? STEPS.length : STEPS.findIndex((s) => s.status === status);
+  const failed = status === 'cancelled';
   const paidOnline = order.paymentMethod === 'online';
   const tel = shop?.cafe.phone.replace(/[^+\d]/g, '');
-
-  async function cancel() {
-    if (!confirm('Cancel this order?')) return;
-    try {
-      await api(`/orders/${id}/cancel`, {});
-    } catch (e) {
-      setCancelError((e as Error).message);
-    }
-  }
 
   return (
     <main className="page order">
       <section className="token-block">
         <p className="token num">#{order.token}</p>
-        <p className="token-hint">{isDelivery ? 'Your order number' : 'Show this number at the counter'}</p>
+        <p className="token-hint">{order.table ? `Table ${order.table}` : 'Your order number'}</p>
       </section>
 
       <p className={`headline status-${status}`} role="status">
@@ -148,11 +106,11 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
 
       {!failed && (
         <ol className="progress">
-          {steps.map((s, i) => (
+          {STEPS.map((s, i) => (
             <li key={s.status} className={i < stepIndex ? 'done' : i === stepIndex ? `now status-${s.status}` : 'later'}>
               <span className="progress-mark">{i < stepIndex ? <CheckIcon size={18} /> : s.icon}</span>
               <span className="progress-label">
-                {s.label}
+                {status === 'ready' && s.status === 'ready' ? 'Coming to your table' : s.label}
                 {i === stepIndex && <span className="visually-hidden"> (now)</span>}
               </span>
             </li>
@@ -160,8 +118,8 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
         </ol>
       )}
 
-      {order.yours && live && <NotifyButton delivery={isDelivery} />}
-      {live && !soundReady && status !== ALARM[order.type].status && (
+      {order.yours && live && <NotifyButton />}
+      {live && !soundReady && status !== 'ready' && (
         <button
           className="outline-button"
           onClick={() => {
@@ -177,12 +135,6 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
 
       <section className="card bill">
         <h2>{order.name}'s order</h2>
-        {isDelivery && (
-          <p className="muted">
-            {order.building}, {order.flat}
-            {order.landmark && `, ${order.landmark}`}
-          </p>
-        )}
         <ul>
           {order.lines.map((l, i) => (
             <li key={i}>
@@ -199,12 +151,6 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
               <span className="num">−₹{order.discount}</span>
             </li>
           )}
-          {isDelivery && (
-            <li>
-              <span>Delivery</span>
-              <span className="num">{order.deliveryFee ? `₹${order.deliveryFee}` : 'FREE'}</span>
-            </li>
-          )}
         </ul>
         {order.note && <p className="muted">Note: {order.note}</p>}
         <p className="bill-total">
@@ -217,11 +163,7 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
                   ? 'Total'
                   : status === 'completed'
                     ? 'Paid at counter'
-                    : status === 'delivered'
-                      ? 'Paid on delivery'
-                      : isDelivery
-                        ? 'Pay on delivery (cash or UPI)'
-                        : 'Pay at counter (cash or UPI)'}
+                    : 'Pay at counter (cash or UPI, when you leave)'}
             {(paidOnline || order.paymentMethod) && (
               <span className="good">
                 {' '}
@@ -232,17 +174,6 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
           <span className="num">₹{order.total}</span>
         </p>
       </section>
-
-      {isDelivery && status === 'new' && !paidOnline && (
-        <button className="danger-button" onClick={cancel}>
-          Cancel order
-        </button>
-      )}
-      {cancelError && (
-        <p className="error" role="alert">
-          {cancelError}
-        </p>
-      )}
 
       <div className="order-actions">
         <Link to="/menu" className="button primary">
@@ -255,7 +186,7 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
         )}
       </div>
 
-      {alarm && <Alarm token={order.token} {...ALARM[order.type]} onClose={() => setAlarm(false)} />}
+      {alarm && <Alarm token={order.token} table={order.table} onClose={() => setAlarm(false)} />}
       {earned && !alarm && order.yours && order.stamped > 0 && me?.verified && (
         <KulhadEarned stamps={me.stamps ?? 0} chai={shop?.rewardChai} onClose={() => setEarned(false)} />
       )}
@@ -264,7 +195,7 @@ export function OrderPage({ id, me, refreshMe, status: shop }: Props) {
 }
 
 /** One clear button: "Notify me when it's ready". Hidden where push can't work (e.g. iPhone outside the Home Screen). */
-function NotifyButton({ delivery }: { delivery: boolean }) {
+function NotifyButton() {
   const [state, setState] = useState<'hidden' | 'offer' | 'on' | 'blocked'>('hidden');
   useEffect(() => {
     (async () => {
@@ -288,7 +219,7 @@ function NotifyButton({ delivery }: { delivery: boolean }) {
         enablePush().then((ok) => setState(ok ? 'on' : 'blocked'), () => setState('blocked'));
       }}
     >
-      <BellIcon /> {delivery ? "Notify me when it's on the way" : "Notify me when it's ready"}
+      <BellIcon /> Notify me when it's ready
     </button>
   );
 }
@@ -329,15 +260,16 @@ function KulhadEarned({ stamps, chai, onClose }: { stamps: number; chai?: Status
   );
 }
 
-function Alarm({ token, title, hint, onClose }: { token: number; title: string; hint: string; onClose: () => void }) {
+/** The in-page alarm when the order is ready: same words as the ready push. */
+function Alarm({ token, table, onClose }: { token: number; table: number | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
   return (
     <dialog ref={ref} className="ready-alarm" aria-labelledby="alarm-title" onClose={onClose}>
       <CheckIcon size={64} />
-      <p className="alarm-token num">#{token}</p>
-      <h2 id="alarm-title">{title}</h2>
-      <p>{hint}</p>
+      <h2 id="alarm-title">
+        #{token} is ready{table ? ` — it's coming to Table ${table}.` : '.'}
+      </h2>
       <button className="primary" autoFocus onClick={() => ref.current?.close()}>
         OK
       </button>

@@ -7,7 +7,6 @@ type Report = {
   orders: number;
   sales: number;
   discounts: number;
-  deliveries: number;
   cancelled: number;
   payments: { method: string; orders: number; amount: number }[];
   bestSellers: { name: string; size: string | null; qty: number; amount: number }[];
@@ -16,8 +15,8 @@ type Report = {
 
 const PERIODS = { today: 'Today', week: 'This week', month: 'This month' } as const;
 const METHODS: Record<string, string> = {
-  unpaid: 'At counter or on delivery (cash / UPI)',
-  online: 'Paid online (Razorpay UPI)',
+  unpaid: 'At the counter',
+  online: 'Online (UPI)',
   cash: 'Cash (marked by hand)', // older orders, before payments were shown automatically
   upi: 'UPI (marked by hand)',
 };
@@ -27,7 +26,7 @@ const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-/** Reports (owner): sales by business day (8 AM to 8 AM). Counts collected and delivered orders only. */
+/** Reports (owner): sales by business day (8 AM to 8 AM). Counts served orders only. */
 export function Reports() {
   const [period, setPeriod] = useState<keyof typeof PERIODS>('today');
   const [r, setR] = useState<Report>();
@@ -64,15 +63,14 @@ export function Reports() {
           <>
             <p className="muted">
               {r.from === r.to ? dayLabel(r.from) : `${dayLabel(r.from)} – ${dayLabel(r.to)}`} · business days run 8 AM to 8 AM ·
-              collected and delivered orders only
+              served orders only
             </p>
             <div className="tiles">
               <Tile label="Sales" value={rupees(r.sales)} />
               <Tile label="Orders" value={String(r.orders)} />
               <Tile label="Average order" value={r.orders ? rupees(Math.round(r.sales / r.orders)) : '—'} />
-              <Tile label="Deliveries" value={String(r.deliveries)} />
               <Tile label="Discounts given" value={rupees(r.discounts)} />
-              <Tile label="Cancelled / not delivered" value={String(r.cancelled)} />
+              <Tile label="Cancelled" value={String(r.cancelled)} />
             </div>
 
             <div className="report-grid">

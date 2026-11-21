@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { unitPrice, type CartLine, type MenuItem, type Size } from '../../server/pricing.ts';
 import { to12h } from '../../server/time.ts';
-import { CheckIcon, ChevronIcon, ClockIcon, CloseIcon, FlameIcon, GiftIcon, KulhadIcon, ScooterIcon, UserIcon } from '../icons.tsx';
+import { CheckIcon, ChevronIcon, ClockIcon, CloseIcon, FlameIcon, GiftIcon, KulhadIcon, UserIcon } from '../icons.tsx';
 import { watchOrder } from '../api.ts';
 import { Link } from '../nav.tsx';
 import { addLine, cartTotal, itemCount, MAX_QTY, priceLabel, SIZE_NAMES, type Me, type Status } from './cart.ts';
@@ -12,9 +12,9 @@ import { load } from '../storage.ts';
 
 const HIGHLIGHT = 'Choorma Special';
 
-type Props = { menu: MenuItem[]; cart: CartLine[]; setCart: (c: CartLine[]) => void; status?: Status; me?: Me };
+type Props = { menu: MenuItem[]; cart: CartLine[]; setCart: (c: CartLine[]) => void; status?: Status; me?: Me; table: number | null };
 
-export function Menu({ menu, cart, setCart, status, me }: Props) {
+export function Menu({ menu, cart, setCart, status, me, table }: Props) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<MenuItem | null>(null);
   const categories = [...new Set(menu.map((i) => i.category))].sort((a, b) => +(b === HIGHLIGHT) - +(a === HIGHLIGHT));
@@ -60,6 +60,7 @@ export function Menu({ menu, cart, setCart, status, me }: Props) {
                 {status.closedReason ? 'Closed' : `Open · orders till ${to12h(status.lastOrderTime)}`}
               </span>
             )}
+            {table && <span className="pill table-pill">Table {table}</span>}
           </div>
           {/* Kulhad Club progress, always in sight (opens the card). */}
           {me?.verified && !me.freeChai && !!me.stamps && (
@@ -204,12 +205,11 @@ export function Menu({ menu, cart, setCart, status, me }: Props) {
   );
 }
 
-/** "Order #22 · Preparing — Track ›", live; turmeric "…is READY…" when it's time to collect. */
+/** "Order #22 · Preparing — Track ›", live; turmeric "Coming to your table" when it's ready. */
 const TRACKER_ICON: Record<string, ReactNode> = {
   new: <ClockIcon size={22} />,
   preparing: <FlameIcon size={22} />,
   ready: <CheckIcon size={22} />,
-  out_for_delivery: <ScooterIcon size={22} />,
 };
 
 /** The live order as a card at the bottom of the menu, kept up to date. Tapping it opens the order. */

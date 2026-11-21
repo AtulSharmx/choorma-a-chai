@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { businessDay } from '../../server/time.ts';
 import { api } from '../api.ts';
-import { formatPhone, printSlips, slipsFor, type SlipOrder } from './print.tsx';
+import { formatPhone, Kot, printSlips, type SlipOrder } from './print.tsx';
 
 type HistoryOrder = SlipOrder & {
   id: string;
@@ -10,36 +10,22 @@ type HistoryOrder = SlipOrder & {
   phone: string;
   total: number;
   discount: number;
-  deliveryFee: number;
   paymentMethod: string | null;
   discountKind: string | null;
   couponCode: string | null;
-  building: string | null;
-  flat: string | null;
-  landmark: string | null;
-  lat: number | null;
-  lng: number | null;
-  distanceM: number | null;
-  accuracyM: number | null;
 };
 
-export const STATUS_TEXT: Record<string, string> = {
+const STATUS_TEXT: Record<string, string> = {
   new: 'New',
   preparing: 'Preparing',
   ready: 'Ready',
-  out_for_delivery: 'Out for delivery',
-  completed: 'Collected',
-  delivered: 'Delivered',
-  not_found: 'Customer not found',
+  completed: 'Served',
   cancelled: 'Cancelled',
 };
 const PAID_TEXT: Record<string, string> = { cash: 'Paid by cash', upi: 'Paid by UPI', online: 'Paid online (UPI)' };
-// Paying at the counter / on delivery counts as paid once the order is handed over.
+// Paying at the counter counts as paid once the order is served.
 const payText = (o: { paymentMethod: string | null; status: string; total: number }) =>
-  o.total === 0
-    ? 'Free (Kulhad Club)'
-    : (PAID_TEXT[o.paymentMethod ?? ''] ??
-      (o.status === 'completed' ? 'Paid at counter' : o.status === 'delivered' ? 'Paid on delivery' : 'Not paid'));
+  o.total === 0 ? 'Free (Kulhad Club)' : (PAID_TEXT[o.paymentMethod ?? ''] ?? (o.status === 'completed' ? 'Paid at counter' : 'Not paid'));
 
 /** Order History (owner): search by business day, token or phone. */
 export function OrderHistory() {
@@ -58,17 +44,6 @@ export function OrderHistory() {
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     search(Object.fromEntries(Object.entries(f).filter(([, v]) => v.trim())));
   }
-
-  const reprint = (o: HistoryOrder) =>
-    printSlips(
-      slipsFor({
-        ...o,
-        delivery:
-          o.type === 'delivery'
-            ? { phone: o.phone, building: o.building!, flat: o.flat!, landmark: o.landmark ?? '', lat: o.lat, lng: o.lng, distanceM: o.distanceM, accuracyM: o.accuracyM, delivered: 0, failed: 0 }
-            : null,
-      }),
-    );
 
   return (
     <main className="admin-page">
@@ -129,20 +104,12 @@ export function OrderHistory() {
                       <td>
                         {new Date(o.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}
                         <br />
-                        <small className="muted">{o.type === 'delivery' ? 'Delivery' : 'Pickup'}</small>
+                        <small className="muted">{o.table ? `Table ${o.table}` : o.type === 'delivery' ? 'Delivery' : 'Pickup'}</small>
                       </td>
                       <td>
                         {o.name}
                         <br />
                         <small className="muted">{formatPhone(o.phone)}</small>
-                        {o.type === 'delivery' && (
-                          <>
-                            <br />
-                            <small className="muted">
-                              {o.building}, {o.flat}
-                            </small>
-                          </>
-                        )}
                       </td>
                       <td>
                         {o.lines.map((l) => `${l.name}${l.size ? ` ${l.size}` : ''} ×${l.qty}${l.free ? ' FREE' : ''}`).join(', ')}
@@ -165,7 +132,7 @@ export function OrderHistory() {
                       </td>
                       <td>{STATUS_TEXT[o.status] ?? o.status}</td>
                       <td className="actions">
-                        <button onClick={() => reprint(o)}>Reprint</button>
+                        <button onClick={() => printSlips(<Kot order={o} />)}>Reprint</button>
                       </td>
                     </tr>
                   ))}

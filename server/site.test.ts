@@ -31,24 +31,34 @@ test('home page: orders go to /menu, and the facts come from the menu and Settin
   assert.match(html, /href="tel:\+918221868590"/);
   assert.match(html, /Large Elaichi Chai is free \(worth ₹40\)/);
 
-  setting('deliveryRadiusM', 800);
   setting('cafePhone', '+91 99999 00000');
   setting('offerBanner', 'Diwali week: 10% off');
   const after = (await get('/')).html;
-  assert.match(after, /Within 800 m of the cafe/);
   assert.match(after, /href="tel:\+919999900000"/);
   assert.match(after, /Diwali week: 10% off/);
 });
 
-test('home page tells the truth when closed, and hides delivery when it is off', async () => {
+test('home page tells the truth when closed', async () => {
   const { get, setting } = await site();
   setting('acceptingOrders', false);
-  setting('deliveryEnabled', false);
   const { html } = await get('/');
   assert.match(html, /Closed\. We are not taking orders right now\./);
   assert.match(html, /href="\/menu"[^>]*>See the menu</);
   assert.doesNotMatch(html, /Order now/);
-  assert.doesNotMatch(html, /Home delivery/);
+});
+
+test('home page: ordering is at the table, no pickup or delivery', async () => {
+  const { get } = await site();
+  const { html } = await get('/');
+  assert.doesNotMatch(html, /deliver|pick ?up/i);
+  assert.match(html, /Order from your table/);
+  assert.match(html, /QR code on your table/);
+});
+
+test('/screen is 404', async () => {
+  const { get } = await site();
+  assert.equal((await get('/screen')).status, 404);
+  assert.equal((await get('/api/screen')).status, 404);
 });
 
 test('whatever the owner types is shown as text, never run as code', async () => {
@@ -103,11 +113,10 @@ test('the Kulhad Club keeps the kulhad to itself; footer and Find us links are a
   assert.match(html, /© 2026 Choorma à Chai · Photos are for reference only\./);
 });
 
-test('policy pages use the real delivery rules from Settings', async () => {
-  const { get, setting } = await site();
-  setting('deliveryMinOrder', 99);
+test('policy pages describe table ordering, with no pickup or delivery', async () => {
+  const { get } = await site();
+  for (const path of PAGES) assert.doesNotMatch((await get(path)).html, /deliver|pick ?up|cash on/i, path);
   const { html } = await get('/terms');
-  assert.match(html, /minimum order is ₹99/);
-  assert.match(html, /up to ₹300 until a number has 2 successful deliveries/);
+  assert.match(html, /QR code on your table/);
   assert.match(html, /7 kulhads earn 1 free Large chai/);
 });

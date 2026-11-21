@@ -1,6 +1,6 @@
 // `npm run demo`: the app on a free temporary https link, for showing it to someone.
-// https makes GPS and notifications work on any phone, on any network. It uses its own database (data/demo.db),
-// so the laptop's test orders stay out of it. Ctrl + C stops everything, and the link stops working.
+// https makes notifications work on any phone, on any network. It uses its own database (data/table-demo.db),
+// so the laptop's test orders and Choorma's databases (whose migrations differ) stay out of it. Ctrl + C stops everything, and the link stops working.
 // The link changes on every start, so never print a QR code from it to keep.
 import { execSync, spawn } from 'node:child_process';
 
@@ -18,7 +18,7 @@ try {
 }
 
 const app = spawn(process.execPath, ['--env-file-if-exists=.env', 'server/index.ts'], {
-  env: { ...process.env, NODE_ENV: 'production', PORT, DB_PATH: process.env.DB_PATH || 'data/demo.db' },
+  env: { ...process.env, NODE_ENV: 'production', PORT, DB_PATH: process.env.DB_PATH || 'data/table-demo.db' },
 });
 let setupCode = '';
 const onApp = (d) => {
@@ -51,9 +51,9 @@ async function announce(url) {
   console.log(`
   ===========================================================
    Website      ${url}
-   Menu / QR    ${url}/menu
+   Menu         ${url}/menu
+${[1, 2, 3, 4].map((n) => `   Table ${n}      ${url}/menu?table=${n}`).join('\n')}
    Dashboard    ${url}/admin
-   TV screen    ${url}/screen
   ===========================================================
 ${setupCode ? `\n   First time only. Open the Dashboard and enter setup code: ${setupCode}\n` : ''}
    Keep this window open and the laptop awake and online.

@@ -1,9 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
-import { deviceOf, linkDevice, perksFor, returnPerk, usePerk } from './customers.ts';
+import { deviceOf, linkDevice, perksFor, usePerk } from './customers.ts';
 import { menuItems, type DB } from './db.ts';
-import { distanceM, formatDistance, judgeFix } from './geo.ts';
 import { onlinePaymentOn, publicKeyId, razorpay, validPayment } from './payments.ts';
 import { normalizePhone } from './phone.ts';
 import { priceOrder, PriceError, type Coupon, type Customer, type Discount } from './pricing.ts';
@@ -16,27 +15,10 @@ export const orderBus = new EventEmitter().setMaxListeners(0);
 
 export { normalizePhone };
 
-// Cash-on-delivery protection.
-export const STRIKES_TO_BLOCK = 2; // "customer not found / refused" twice → no more COD
-export const NEW_CUSTOMER_DELIVERIES = 2; // until this many successful deliveries…
-export const NEW_CUSTOMER_COD_CAP = 300; // …a COD order can be at most this much
-
-function codProblem(db: DB, phone: string, total: number): string | null {
-  const c = db.prepare('SELECT strikes, blocked FROM customers WHERE phone = ?').get(phone) as
-    | { strikes: number; blocked: number }
-    | undefined;
-  if (c && (c.blocked || c.strikes >= STRIKES_TO_BLOCK))
-    return 'Cash on delivery is not available for this number. Please choose pickup.';
-  const delivered = db.prepare("SELECT COUNT(*) FROM orders WHERE phone = ? AND status = 'delivered'").pluck().get(phone);
-  if ((delivered as number) < NEW_CUSTOMER_DELIVERIES && total > NEW_CUSTOMER_COD_CAP)
-    return `For your first deliveries, cash on delivery orders can be up to ₹${NEW_CUSTOMER_COD_CAP}. Please remove some items or choose pickup.`;
-  return null;
-}
-
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 /** Prices the cart in a request body with the server's menu. Throws PriceError with a message for the customer. */
-function priceFrom(db: DB, b: Record<string, any>, type: OrderType, perks: Customer, day: string) {
+function priceFrom(db: DB, b: Record<string, any>, perks: Customer, day: string) {
   if (!Array.isArray(b.lines) || !b.lines.every((l: unknown) => l && typeof l === 'object'))
     throw new PriceError('Your cart is empty.');
   const d = b.discount;
@@ -56,7 +38,6 @@ function priceFrom(db: DB, b: Record<string, any>, type: OrderType, perks: Custo
       size: l.size ?? undefined,
       qty: l.qty,
     })),
-    type,
     discount,
     coupon,
     customer: perks,
@@ -71,8 +52,7 @@ function priceFrom(db: DB, b: Record<string, any>, type: OrderType, perks: Custo
 function publicOrder(db: DB, id: string) {
   const order = db
     .prepare(
-      `SELECT token, type, status, name, note, subtotal, discount, delivery_fee AS deliveryFee, total, created_at AS createdAt,
-              address_building AS building, address_flat AS flat, address_landmark AS landmark,
+      `SELECT token, table_no AS "table", status, name, note, subtotal, discount, total, created_at AS createdAt,
               discount_kind AS discountKind, coupon_code AS couponCode, payment_method AS paymentMethod, stamped, device
        FROM orders WHERE id = ?`,
     )
@@ -88,13 +68,12 @@ function publicOrder(db: DB, id: string) {
 type NewOrder = {
   id: string;
   type: OrderType;
+  table: number;
   name: string;
   phone: string;
   note: string;
   priced: ReturnType<typeof priceOrder>;
   discount: Discount | null;
-  address: { building: string; flat: string; landmark: string } | null;
-  location: { lat: number; lng: number; distance: number; accuracy: number | null } | null;
   device: string;
 };
 
@@ -108,15 +87,12 @@ function placeOrder(db: DB, o: NewOrder, paymentRef: string | null) {
       .prepare('SELECT COALESCE(MAX(token), 0) + 1 AS next FROM orders WHERE business_day = ?')
       .get(day) as { next: number };
     db.prepare(
-      `INSERT INTO orders (id, token, business_day, type, name, phone, note, subtotal, discount, delivery_fee, total, created_at,
-                           address_building, address_flat, address_landmark, lat, lng, distance_m, location_accuracy_m,
+      `INSERT INTO orders (id, token, business_day, type, table_no, name, phone, note, subtotal, discount, total, created_at,
                            discount_kind, coupon_code, device, payment_method, paid_at, payment_ref)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
-      o.id, next, day, o.type, o.name, o.phone, o.note,
-      o.priced.subtotal, o.priced.discount, o.priced.deliveryFee, o.priced.total, now,
-      o.address?.building ?? null, o.address?.flat ?? null, o.address?.landmark ?? null,
-      o.location?.lat ?? null, o.location?.lng ?? null, o.location?.distance ?? null, o.location?.accuracy ?? null,
+      o.id, next, day, o.type, o.table, o.name, o.phone, o.note,
+      o.priced.subtotal, o.priced.discount, o.priced.total, now,
       o.discount?.kind ?? null, o.discount?.kind === 'coupon' ? o.discount.code : null, o.device,
       paymentRef ? 'online' : null, paymentRef ? now : null, paymentRef,
     );
@@ -162,37 +138,13 @@ export function ordersRouter(db: DB) {
     if (!phone) return bad('Please enter a valid 10-digit mobile number.');
     const note = text(b.note);
     if (note.length > 200) return bad('Please keep the note under 200 characters.');
-    const type: OrderType = b.type;
-    if (type !== 'pickup' && type !== 'delivery') return bad('Choose pickup or delivery.');
+    const settings = getSettings(db);
+    const table = b.table;
+    if (!Number.isInteger(table) || table < 1 || table > settings.tableCount) return bad('Please choose your table.');
 
     const now = Date.now();
-    const settings = getSettings(db);
-    const closed = orderingClosedReason(now, settings, type);
+    const closed = orderingClosedReason(now, settings);
     if (closed) return void res.status(409).json({ error: closed });
-
-    // Delivery: address, and the location check when the customer shared their location.
-    const address = { building: text(b.address?.building), flat: text(b.address?.flat), landmark: text(b.address?.landmark) };
-    let location: NewOrder['location'] = null;
-    if (type === 'delivery') {
-      if (!address.building || address.building.length > 80) return bad('Please enter your building or PG name.');
-      if (!address.flat || address.flat.length > 40) return bad('Please enter your flat or room number.');
-      if (address.landmark.length > 80) return bad('Please keep the landmark short.');
-      const { lat, lng, accuracy = null } = b.location ?? {};
-      if (b.location != null) {
-        if (typeof lat !== 'number' || typeof lng !== 'number' || Math.abs(lat) > 90 || Math.abs(lng) > 180)
-          return bad('Your location looks wrong. Please try again.');
-        if (accuracy !== null && (typeof accuracy !== 'number' || !(accuracy >= 0 && accuracy <= 100_000)))
-          return bad('Your location looks wrong. Please try again.');
-        const distance = distanceM({ lat, lng }, { lat: settings.cafeLat, lng: settings.cafeLng });
-        // Same rule as the phone: outside = refused; too rough to tell = order goes as "location not verified".
-        const verdict = judgeFix(distance, accuracy ?? 0, settings.deliveryRadiusM);
-        if (verdict === 'far')
-          return bad(
-            `You are about ${formatDistance(distance)} away. We deliver within ${formatDistance(settings.deliveryRadiusM)}. Please choose pickup.`,
-          );
-        if (verdict === 'ok') location = { lat, lng, distance, accuracy: accuracy === null ? null : Math.round(accuracy) };
-      }
-    }
 
     const day = businessDay(now);
     const device = deviceOf(db, req);
@@ -201,29 +153,25 @@ export function ordersRouter(db: DB) {
       return bad('Free chai and the birthday offer work only with the mobile number on your stamp card.');
     let quote;
     try {
-      quote = priceFrom(db, b, type, perksFor(db, device, phone, day), day);
+      quote = priceFrom(db, b, perksFor(db, device, phone, day), day);
     } catch (e) {
       if (e instanceof PriceError) return bad(e.message);
       throw e;
     }
     const { priced, discount } = quote;
     const online = b.payment === 'online';
-    if (online && !onlinePaymentOn(db)) return bad('Online payment is not available right now. Please pay at the counter.');
+    if (online && !onlinePaymentOn()) return bad('Online payment is not available right now. Please pay at the counter.');
     if (online && priced.total < 1) return bad('Nothing to pay online. Choose pay at the counter.');
-    // Cash-on-delivery limits don't apply when the customer pays online.
-    const cod = type === 'delivery' && !online && codProblem(db, phone, priced.total);
-    if (cod) return bad(cod);
 
     const order: NewOrder = {
       id: randomBytes(18).toString('base64url'),
-      type,
+      type: 'table',
+      table,
       name,
       phone,
       note,
       priced,
       discount: discount ?? null,
-      address: type === 'delivery' ? address : null,
-      location,
       device: linkDevice(db, req, res, phone),
     };
     if (!online) {
@@ -261,13 +209,11 @@ export function ordersRouter(db: DB) {
 
   // Cart totals with a discount applied, priced by the server (no order is placed).
   r.post('/quote', limit, (req, res) => {
-    const b = req.body ?? {};
-    const type: OrderType = b.type === 'delivery' ? 'delivery' : 'pickup';
     const device = deviceOf(db, req);
     const day = businessDay(Date.now());
     try {
-      const { priced } = priceFrom(db, b, type, perksFor(db, device, device?.phone ?? '', day), day);
-      res.json({ subtotal: priced.subtotal, discount: priced.discount, deliveryFee: priced.deliveryFee, total: priced.total });
+      const { priced } = priceFrom(db, req.body ?? {}, perksFor(db, device, device?.phone ?? '', day), day);
+      res.json({ subtotal: priced.subtotal, discount: priced.discount, total: priced.total });
     } catch (e) {
       if (e instanceof PriceError) return void res.status(400).json({ error: e.message });
       throw e;
@@ -279,26 +225,6 @@ export function ordersRouter(db: DB) {
     if (!order) return void res.status(404).json({ error: 'Order not found.' });
     const { device, ...rest } = order;
     res.json({ ...rest, yours: !!device && device === deviceOf(db, req)?.id });
-  });
-
-  // Delivery: free cancel only until the counter accepts. After that the customer must call.
-  r.post('/:id/cancel', (req, res) => {
-    const id = req.params.id;
-    const cancelled = db.transaction(() => {
-      // Paid online: needs a refund, so the customer calls the cafe instead.
-      const { changes } = db
-        .prepare(
-          `UPDATE orders SET status = 'cancelled', closed_at = ?
-           WHERE id = ? AND type = 'delivery' AND status = 'new' AND payment_method IS NOT 'online'`,
-        )
-        .run(Date.now(), id);
-      if (changes) returnPerk(db, id);
-      return changes > 0;
-    })();
-    if (!cancelled)
-      return void res.status(409).json({ error: 'The cafe has already accepted this order. Please call the cafe to change it.' });
-    orderBus.emit('change', id);
-    res.json({ ok: true });
   });
 
   // Live status for the customer's order page.

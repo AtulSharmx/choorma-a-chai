@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import QRCode from 'qrcode';
-import { formatDistance } from '../../server/geo.ts';
 import { KULHADS_FOR_REWARD, type MenuItem } from '../../server/pricing.ts';
 import type { Settings as SettingsData } from '../../server/settings.ts';
 import { api } from '../api.ts';
@@ -8,7 +7,7 @@ import type { Status } from '../customer/cart.ts';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-/** Settings (owner): cafe info, hours, delivery, birthday offer, passwords, table QR code. */
+/** Settings (owner): cafe info, hours, birthday offer, Kulhad Club reward, passwords, tables and their QR codes. */
 export function Settings() {
   const [s, setS] = useState<SettingsData>();
   const [notice, setNotice] = useState('');
@@ -73,7 +72,7 @@ export function Settings() {
             {field('cafeLat', 'Latitude', { type: 'number', step: 'any', min: -90, max: 90 })}
             {field('cafeLng', 'Longitude', { type: 'number', step: 'any', min: -180, max: 180 })}
           </div>
-          <p className="muted">Delivery distance is measured from this point. In Google Maps, press and hold on the cafe to see these two numbers.</p>
+          <p className="muted">The website's map and directions links point here. In Google Maps, press and hold on the cafe to see these two numbers.</p>
           <button className="primary narrow">Save cafe info</button>
         </form>
 
@@ -83,7 +82,6 @@ export function Settings() {
             {field('openTime', 'Opens', { type: 'time' })}
             {field('closeTime', 'Closes', { type: 'time' })}
             {field('lastOrderTime', 'Last order (new orders stop)', { type: 'time' })}
-            {field('deliveryCutoffTime', 'Last delivery order', { type: 'time' })}
             <label>
               Weekly off day
               <select name="weeklyOffDay" defaultValue={s.weeklyOffDay ?? ''}>
@@ -98,17 +96,6 @@ export function Settings() {
           </div>
           <p className="muted">After midnight still counts as the evening before (a business day runs 8 AM to 8 AM), so an off day on Tuesday closes Tuesday 8 AM to Wednesday 8 AM.</p>
           <button className="primary narrow">Save hours</button>
-        </form>
-
-        <form className="card" onSubmit={(e) => save(e, 'Delivery')}>
-          <h2>Delivery (cash on delivery)</h2>
-          <div className="form-grid">
-            {field('deliveryRadiusM', 'Deliver within (metres)', { type: 'number', min: 50, max: 20000 })}
-            {field('deliveryMinOrder', 'Minimum order (₹)', { type: 'number', min: 0 })}
-            {field('freeDeliveryAbove', 'Free delivery from (₹)', { type: 'number', min: 0 })}
-            {field('deliveryFee', 'Delivery fee below that (₹)', { type: 'number', min: 0, max: 1000 })}
-          </div>
-          <button className="primary narrow">Save delivery</button>
         </form>
 
         <form className="card" onSubmit={(e) => save(e, 'Birthday offer')}>
@@ -126,17 +113,21 @@ export function Settings() {
           save={(id) => report(api<SettingsData>('/admin/settings', { rewardItemId: id }).then(setS), 'Kulhad Club reward saved.')}
         />
 
-        <OnlinePayment on={s.onlinePayment} save={(on) => report(api<SettingsData>('/admin/settings', { onlinePayment: on }).then(setS), `Online payment switched ${on ? 'ON' : 'OFF'}.`)} />
-
         <Passwords report={report} />
 
-        <section className="card">
-          <h2>QR code</h2>
-          <p>One QR code for the tables, the NFC tags and posters nearby. It opens the menu; customers choose pickup or home delivery.</p>
-          <a href="/admin/qr" className="button primary narrow" target="_blank">
-            Open the printable QR page ↗
-          </a>
-        </section>
+        <form className="card" onSubmit={(e) => save(e, 'Tables')}>
+          <h2>Tables</h2>
+          <div className="form-grid">
+            {field('tableCount', 'Tables', { type: 'number', min: 1, max: 50 })}
+          </div>
+          <p className="muted">How many tables have a QR code</p>
+          <div className="row-buttons wrap">
+            <button className="primary narrow">Save tables</button>
+            <a href="/admin/qr" className="button narrow" target="_blank">
+              Open the printable QR codes ↗
+            </a>
+          </div>
+        </form>
       </div>
     </main>
   );
@@ -159,7 +150,7 @@ function RewardChai({ current, save }: { current: number | null; save: (id: numb
     >
       <h2>Kulhad Club reward</h2>
       <p>
-        {KULHADS_FOR_REWARD} kulhads (one for each collected order of ₹49 or more, one a day) = 1 FREE Large chai. Customers
+        {KULHADS_FOR_REWARD} kulhads (one for each served order of ₹49 or more, one a day) = 1 FREE Large chai. Customers
         don't choose the flavour: it's this one.
       </p>
       <div className="form-grid">
@@ -177,30 +168,6 @@ function RewardChai({ current, save }: { current: number | null; save: (id: numb
       <p className="muted">If it is sold out, the next chai on the menu is given instead.</p>
       <button className="primary narrow">Save reward</button>
     </form>
-  );
-}
-
-function OnlinePayment({ on, save }: { on: boolean; save: (on: boolean) => void }) {
-  const [keys, setKeys] = useState<{ configured: boolean; testMode: boolean }>();
-  useEffect(() => {
-    api<{ payments?: { configured: boolean; testMode: boolean } }>('/auth/me').then((me) => setKeys(me.payments));
-  }, []);
-  return (
-    <section className="card">
-      <h2>Online payment (Razorpay)</h2>
-      <label className="switch">
-        <input type="checkbox" role="switch" checked={on} disabled={!keys?.configured} onChange={(e) => save(e.target.checked)} />
-        Online payment: <b>{on && keys?.configured ? 'ON' : 'OFF'}</b>
-      </label>
-      <p className="muted">
-        {!keys?.configured
-          ? 'Not set up yet: your Razorpay account has to be connected first.'
-          : keys.testMode
-            ? 'Test keys are set: payments are pretend (no real money). Customers see “Pay now with UPI” at checkout when this is ON.'
-            : 'Live keys are set: real money. Customers see “Pay now with UPI” at checkout when this is ON.'}{' '}
-        Pay at the counter and cash on delivery always stay available.
-      </p>
-    </section>
   );
 }
 
@@ -236,58 +203,57 @@ function Passwords({ report }: { report: (p: Promise<unknown>, done: string) => 
   );
 }
 
-/** /admin/qr: the one printable QR code — for the tables, the NFC tags and posters around the area. */
+/** /admin/qr: one printable QR card per table. */
 export function QrSheet() {
   const [url, setUrl] = useState(location.origin);
   const [status, setStatus] = useState<Status>();
-  const [svg, setSvg] = useState('');
+  const [svgs, setSvgs] = useState<string[]>([]);
   // On the laptop itself, "localhost" means nothing to a phone: use the laptop's Wi-Fi address instead.
   const onLaptop = ['localhost', '127.0.0.1'].includes(location.hostname);
   useEffect(() => {
     if (onLaptop) api<{ url: string | null }>('/admin/settings/lan').then((r) => r.url && setUrl(r.url), () => {});
     api<Status>('/status').then(setStatus, () => {});
   }, []);
-  // Straight to the menu, past the website: the customer chooses pickup or home delivery in the cart.
-  const link = `${url.replace(/\/+$/, '')}/menu`;
+  // Straight to the menu, past the website, with the table number.
+  const link = (table: number) => `${url.replace(/\/+$/, '')}/menu?table=${table}`;
+  const tables = Array.from({ length: status?.tableCount ?? 0 }, (_, i) => i + 1);
   useEffect(() => {
-    QRCode.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#2a1e17', light: '#ffffff' } }).then(
-      setSvg,
-      () => setSvg(''),
-    );
-  }, [link]);
+    const qr = (t: number) =>
+      QRCode.toString(link(t), { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#2a1e17', light: '#ffffff' } });
+    Promise.all(tables.map(qr)).then(setSvgs, () => setSvgs([]));
+  }, [url, tables.length]);
 
   return (
     <main className="qr-page">
       <div className="no-print qr-controls">
-        <p className="muted">One QR code for everything: the tables, the NFC tags, and posters in nearby PGs and buildings.</p>
+        <p className="muted">One QR code for each table. Each prints on its own page. Change how many tables in Settings.</p>
         <label>
           Cafe address
           <input value={url} onChange={(e) => setUrl(e.target.value)} />
         </label>
         <p className="muted">
-          The QR code opens <strong>{link}</strong>
+          Table 1's QR code opens <strong>{link(1)}</strong>, and so on for each table.
         </p>
         <p className="muted">
           {url.startsWith('https://')
             ? 'This is the live address: ready to print.'
-            : 'This is the laptop’s Wi-Fi address: phones on the same Wi-Fi can scan it while testing. Print the final QR code after going live, with the real https:// address.'}
+            : 'This is the laptop’s Wi-Fi address: phones on the same Wi-Fi can scan it while testing. Print the final QR codes after going live, with the real https:// address.'}
         </p>
         <button className="primary narrow" onClick={() => print()}>
           Print
         </button>
       </div>
-      <section className="qr-sheet">
-        <img src="/logo.webp" alt="Choorma à Chai" width="180" height="180" />
-        <h1>Scan to order</h1>
-        <p>
-          Pickup at the counter or home delivery
-          {status && ` within ${formatDistance(status.delivery.radiusM)}`}
-        </p>
-        {/* SVG made by the qrcode library from the link above. */}
-        <div className="qr-code" dangerouslySetInnerHTML={{ __html: svg }} />
-        <p className="qr-url">{url.replace(/^https?:\/\//, '')}</p>
-        <p>Every Kulhad Starts A Conversation</p>
-      </section>
+      {tables.map((t, i) => (
+        <section key={t} className="qr-sheet">
+          <img src="/logo.webp" alt="Choorma à Chai" width="180" height="180" />
+          <h1>Table {t}</h1>
+          <p>Scan to order</p>
+          {/* SVG made by the qrcode library from this table's link. */}
+          <div className="qr-code" dangerouslySetInnerHTML={{ __html: svgs[i] ?? '' }} />
+          <p className="qr-url">{url.replace(/^https?:\/\//, '')}</p>
+          <p>Every Kulhad Starts A Conversation</p>
+        </section>
+      ))}
     </main>
   );
 }

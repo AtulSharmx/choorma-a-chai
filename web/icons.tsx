@@ -48,19 +48,6 @@ export const CrossCircleIcon = ({ size }: { size?: number }) => (
     <path d="M9 9l6 6M15 9l-6 6" />
   </Svg>
 );
-export const ScooterIcon = ({ size }: { size?: number }) => (
-  <Svg size={size}>
-    <circle cx="6" cy="17" r="2.5" />
-    <circle cx="18" cy="17" r="2.5" />
-    <path d="M8.5 17h7M15 6h2.5l2 8.5M4 13h7.5l2-5H15" />
-  </Svg>
-);
-export const PinIcon = ({ size }: { size?: number }) => (
-  <Svg size={size}>
-    <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />
-    <circle cx="12" cy="10" r="2.3" />
-  </Svg>
-);
 export const AlertIcon = ({ size }: { size?: number }) => (
   <Svg size={size}>
     <path d="M12 3.5l9.5 16.5h-19z" />

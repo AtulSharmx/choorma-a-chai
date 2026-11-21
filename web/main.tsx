@@ -11,5 +11,4 @@ addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload();
 });
 
-// /screen (counter token display) is a separate plain page served by the server.
 createRoot(document.getElementById('root')!).render(/^\/admin(\/|$)/.test(location.pathname) ? <Admin /> : <Customer />);

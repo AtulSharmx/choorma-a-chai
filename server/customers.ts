@@ -122,7 +122,7 @@ export function meRouter(db: DB) {
     // This browser's own orders only, never everything placed with the number.
     const orders = db
       .prepare(
-        `SELECT id, token, type, status, total, name, created_at AS createdAt FROM orders
+        `SELECT id, token, table_no AS "table", status, total, name, created_at AS createdAt FROM orders
          WHERE device = ? ORDER BY created_at DESC LIMIT 10`,
       )
       .all(device.id) as { name: string }[];

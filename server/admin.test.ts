@@ -11,7 +11,7 @@ async function setup() {
   const chai = s.db.prepare("SELECT id FROM items WHERE name = 'Elaichi Chai'").pluck().get();
   const order = async () => {
     const r = await s.call('/api/orders', {
-      type: 'pickup',
+      table: 2,
       name: 'Asha',
       phone: '9876543210',
       note: 'less sugar',
@@ -31,7 +31,7 @@ test('Live Orders needs a staff login', async () => {
   assert.equal((await s.call('/api/admin/switches', { acceptingOrders: false })).status, 401);
 });
 
-test('counter flow: accept → ready → collected, one step at a time', async () => {
+test('counter flow: accept → ready → served, one step at a time', async () => {
   const { call, order, live, move } = await setup();
   const a = await order();
   const b = await order();
@@ -52,18 +52,46 @@ test('counter flow: accept → ready → collected, one step at a time', async (
   assert.equal(await move(a.id, 'preparing'), 409); // second click from another screen
   assert.equal((await call(`/api/orders/${a.id}`)).body.status, 'preparing'); // customer sees it
 
-  assert.deepEqual((await call('/api/screen')).body, { ready: [] });
   assert.equal(await move(a.id, 'ready'), 200);
-  assert.deepEqual((await call('/api/screen')).body, { ready: [1] }); // token numbers only
-
   assert.equal(await move(a.id, 'completed'), 200);
   assert.deepEqual((await live()).orders.map((o: { token: number }) => o.token), [2]);
-  assert.deepEqual((await call('/api/screen')).body, { ready: [] });
 
   assert.equal(await move(b.id, 'cancelled'), 200);
-  assert.equal(await move(a.id, 'cancelled'), 409); // already collected
+  assert.equal(await move(a.id, 'cancelled'), 409); // already served
   assert.equal((await live()).orders.length, 0);
   assert.equal(await move('nope', 'preparing'), 404);
+});
+
+test('ready → completed is the last step', async () => {
+  const { order, move, live } = await setup();
+  const { id } = await order();
+  assert.equal(await move(id, 'preparing'), 200);
+  assert.equal(await move(id, 'ready'), 200);
+  assert.equal(await move(id, 'out_for_delivery'), 409);
+  assert.equal(await move(id, 'completed'), 200);
+  for (const to of ['delivered', 'ready', 'cancelled']) assert.equal(await move(id, to), 409, to);
+  assert.equal((await live()).orders.length, 0);
+});
+
+test('not_found is refused', async () => {
+  const { db, order, move } = await setup();
+  const { id } = await order();
+  db.prepare("UPDATE orders SET type = 'delivery', status = 'out_for_delivery' WHERE id = ?").run(id); // an old delivery row
+  assert.equal(await move(id, 'not_found'), 409);
+  assert.equal(db.prepare('SELECT COUNT(*) FROM customers').pluck().get(), 0); // no strike
+});
+
+test('/live has table and no phone', async () => {
+  const { order, live } = await setup();
+  await order();
+  const board = await live();
+  assert.deepEqual(Object.keys(board.orders[0]).sort(), [
+    'couponCode', 'createdAt', 'discount', 'discountKind', 'id', 'lines', 'name', 'note', 'paymentMethod', 'seenAt', 'status',
+    'table', 'token', 'total', 'type',
+  ]);
+  assert.deepEqual([board.orders[0].type, board.orders[0].table], ['table', 2]);
+  assert.equal('deliveryEnabled' in board, false);
+  assert.ok(!JSON.stringify(board).includes('9876543210'));
 });
 
 test('mark paid: cash or UPI, and undo', async () => {
@@ -82,6 +110,7 @@ test('mark paid: cash or UPI, and undo', async () => {
 test('Accepting orders switch', async () => {
   const { call, order, live } = await setup();
   assert.equal((await call('/api/admin/switches', { acceptingOrders: 'no' })).status, 400);
+  assert.equal((await call('/api/admin/switches', { deliveryEnabled: false })).status, 400);
   assert.equal((await call('/api/admin/switches', { acceptingOrders: false })).status, 200);
   assert.equal((await live()).acceptingOrders, false);
   assert.equal((await call('/api/status')).body.closedReason, 'We are not taking orders right now.');
@@ -111,11 +140,4 @@ test('open Live Orders screens hear about new orders', async () => {
   const { id } = await order();
   assert.equal(new TextDecoder().decode((await reader.read()).value), `data: "${id}"\n\n`);
   await reader.cancel();
-});
-
-test('token screen page is served', async () => {
-  const { base } = await startTestServer();
-  const res = await fetch(`${base}/screen`);
-  assert.equal(res.status, 200);
-  assert.match(await res.text(), /Now ready/);
 });

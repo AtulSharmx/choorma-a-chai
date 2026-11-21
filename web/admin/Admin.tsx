@@ -13,7 +13,6 @@ import {
   LogoutIcon,
   MenuIcon,
   ReceiptIcon,
-  ScreenIcon,
   ShieldIcon,
   TagIcon,
   UsersIcon,
@@ -354,30 +353,23 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
             <p className="side-group-title side-label">{g}</p>
             {items
               .filter((p) => p.group === g)
-              .map((p) =>
-                p.external ? (
-                  <a key={p.path} className="side-item" href={p.path} target="_blank" title={p.label}>
-                    {p.icon}
-                    <span className="side-label">{p.label} ↗</span>
-                  </a>
-                ) : (
-                  <Link
-                    key={p.path}
-                    to={p.path}
-                    title={p.label}
-                    className={(page ? p === page : p.path === '/admin') ? 'side-item active' : 'side-item'}
-                    aria-current={(page ? p === page : p.path === '/admin') ? 'page' : undefined}
-                  >
-                    {p.icon}
-                    <span className="side-label">{p.label}</span>
-                    {p.path === '/admin' && newCount > 0 && (
-                      <span className="badge" aria-label={`${newCount} new`}>
-                        {newCount}
-                      </span>
-                    )}
-                  </Link>
-                ),
-              )}
+              .map((p) => (
+                <Link
+                  key={p.path}
+                  to={p.path}
+                  title={p.label}
+                  className={(page ? p === page : p.path === '/admin') ? 'side-item active' : 'side-item'}
+                  aria-current={(page ? p === page : p.path === '/admin') ? 'page' : undefined}
+                >
+                  {p.icon}
+                  <span className="side-label">{p.label}</span>
+                  {p.path === '/admin' && newCount > 0 && (
+                    <span className="badge" aria-label={`${newCount} new`}>
+                      {newCount}
+                    </span>
+                  )}
+                </Link>
+              ))}
           </div>
         ))}
         <div className="side-user">
@@ -414,12 +406,10 @@ const NAV: {
   icon: ReactNode;
   group: string;
   ownerOnly?: true;
-  external?: true;
   render?: (role: Role) => ReactNode;
 }[] = [
   { path: '/admin', label: 'Live Orders', icon: <ReceiptIcon />, group: 'Service' },
   { path: '/admin/history', label: 'Order History', icon: <HistoryIcon />, group: 'Service', ownerOnly: true, render: () => <OrderHistory /> },
-  { path: '/screen', label: 'Token screen', icon: <ScreenIcon />, group: 'Service', external: true },
   { path: '/admin/menu', label: 'Menu', icon: <BookIcon />, group: 'Manage', render: (role) => <MenuManager owner={role === 'owner'} /> },
   { path: '/admin/offers', label: 'Offers & Coupons', icon: <TagIcon />, group: 'Manage', ownerOnly: true, render: () => <Offers /> },
   { path: '/admin/customers', label: 'Customers', icon: <UsersIcon />, group: 'Manage', ownerOnly: true, render: () => <Customers /> },

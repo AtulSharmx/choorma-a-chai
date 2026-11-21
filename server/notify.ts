@@ -68,22 +68,16 @@ const CHANNELS: Channel[] = [webPush];
 export const notify = (db: DB, target: Target, msg: Message) =>
   Promise.all(CHANNELS.map((send) => send(db, target, msg).catch((e) => console.error('Notify failed:', e.message))));
 
-/** Ready (pickup) / Out for delivery: tell the browser that placed the order. */
+/** Ready: tell the browser that placed the order. */
 export function notifyOrderStatus(db: DB, orderId: string) {
-  const o = db.prepare('SELECT token, type, status, phone, device FROM orders WHERE id = ?').get(orderId) as {
+  const o = db.prepare('SELECT token, table_no AS tableNo, phone, device FROM orders WHERE id = ?').get(orderId) as {
     token: number;
-    type: string;
-    status: string;
+    tableNo: number | null; // null: placed before tables
     phone: string;
     device: string | null;
   };
-  const body =
-    o.status === 'ready'
-      ? `#${o.token} — Your order is ready! Collect it at the counter.`
-      : o.status === 'out_for_delivery'
-        ? `#${o.token} — Your order is on the way!`
-        : null;
-  if (body && o.device) return notify(db, { phone: o.phone, device: o.device }, { title: getSettings(db).cafeName, body, url: `/order/${orderId}`, tag: orderId });
+  const body = o.tableNo ? `#${o.token} is ready — it's coming to Table ${o.tableNo}.` : `#${o.token} is ready.`;
+  if (o.device) return notify(db, { phone: o.phone, device: o.device }, { title: getSettings(db).cafeName, body, url: `/order/${orderId}`, tag: orderId });
 }
 
 /** The kulhad that completes the card: tell the customer's phone the free chai is ready. */

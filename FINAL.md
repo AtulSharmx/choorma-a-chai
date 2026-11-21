@@ -1,5 +1,7 @@
 # Choorma à Chai: the final go-live document
 
+> **Branch `table-demo`: this whole document is Choorma-only.** It is the go-live plan for the Choorma app on `main` (pickup + home delivery). The table demo has no delivery, cash on delivery, GPS check, rider slip, Delivery switch, "Online payment" switch or token screen (`/screen`). So these parts don't apply to it: step 11's TV (section 2); the file and line references in section 4, which point at `main`'s code; the delivery, location-pin and last-delivery-order rows (section 5); "Online payment: ON" and cash on delivery (section 7); the token screen and the one QR for everything (section 8; the demo prints one QR card per table); the TV, Collected and delivery checks (section 9); the TV screen (section 10); `/screen` (section 11).
+
 Written 30 October 2026, after a line-by-line read of every code file, test and document in this project and a walkthrough of the customer app, the dashboard and the token screen.
 
 **Where things stand:** the whole app is built and all 77 tests pass. It runs only on the laptop, with test data and Razorpay **test** keys. Nothing is online yet: no domain and no hosting have been bought.

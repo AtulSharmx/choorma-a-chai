@@ -11,7 +11,8 @@ import { sendBirthdayWishes } from './notify.ts';
 
 const prod = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT) || 3000;
-const dbPath = process.env.DB_PATH || './data/app.db';
+// Not ./data/app.db: that is main's (Choorma's) database, and this branch's migrations differ.
+const dbPath = process.env.DB_PATH || './data/table-dev.db';
 const db = openDb(dbPath);
 
 // First run: a one-time code shown only in this terminal, so only whoever runs the server can create the logins.

@@ -15,18 +15,17 @@ const sign = (secret: string, data: string) => createHmac('sha256', secret).upda
 
 mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-29T20:00:00+05:30') });
 
-async function setup({ online = true } = {}) {
+async function setup() {
   const s = await startTestServer();
   const staff = s.client();
   const owner = s.client();
   await staff.call('/api/auth/setup', { code: SETUP_CODE, ownerPassword: 'owner-pass-1', counterPassword: 'counter-pass-1' });
   await staff.call('/api/auth/login', { role: 'counter', password: 'counter-pass-1' });
   await owner.call('/api/auth/login', { role: 'owner', password: 'owner-pass-1' });
-  if (online) await owner.call('/api/admin/settings', { onlinePayment: true });
   const item = (name: string) => s.db.prepare('SELECT id FROM items WHERE name = ?').pluck().get(name);
   const order = (o: object = {}) =>
     s.call('/api/orders', {
-      type: 'pickup',
+      table: 1,
       name: 'Asha',
       phone: '9876543210',
       payment: 'online',
@@ -47,10 +46,15 @@ async function setup({ online = true } = {}) {
   return { ...s, staff, owner, order, pay, webhook, live, item };
 }
 
-test('online payment is OFF by default; test keys show the yellow bar', async () => {
-  const { order, call, staff } = await setup({ online: false });
+test('status onlinePayment follows keys only', async () => {
+  const { db, order, call, staff } = await setup();
+  db.prepare("INSERT INTO settings (key, value) VALUES ('onlinePayment', 'false')").run(); // left from the old switch
+  assert.equal((await call('/api/status')).body.onlinePayment, true);
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_ID;
   assert.equal((await call('/api/status')).body.onlinePayment, false);
   assert.match((await order()).body.error, /not available/);
+  process.env.RAZORPAY_KEY_ID = keyId;
   assert.deepEqual((await staff.call('/api/auth/me')).body.payments, { configured: true, testMode: true });
   assert.equal((await call('/api/auth/me')).body.payments, undefined); // customers don't get it
 });
@@ -89,17 +93,9 @@ test('webhook places the order if the customer closed the page; checked and only
   assert.equal((await live()).length, 1);
 });
 
-test('staff cannot mark an online-paid order as cash; online payment works when COD is blocked', async () => {
-  const { order, pay, live, staff, owner, item, call } = await setup();
+test('staff cannot mark an online-paid order as cash', async () => {
+  const { order, pay, live, staff } = await setup();
   const { id } = (await pay((await order()).body.pay.orderId)).body;
   assert.match((await staff.call(`/api/admin/orders/${id}/paid`, { method: 'cash' })).body.error, /paid online/);
   assert.equal((await live())[0].paymentMethod, 'online');
-
-  await owner.call('/api/admin/customers/9876543210/block', { blocked: true });
-  const delivery = { type: 'delivery', address: { building: 'PG', flat: '1' }, lines: [{ itemId: item('Tandoori Burger'), qty: 1 }] };
-  assert.match((await order({ ...delivery, payment: undefined })).body.error, /Cash on delivery is not available/);
-  const d = await order(delivery);
-  assert.equal(d.status, 202);
-  const placed = (await pay(d.body.pay.orderId, 'pay_2')).body;
-  assert.match((await call(`/api/orders/${placed.id}/cancel`, {})).body.error, /call the cafe/); // refund needs the cafe
 });

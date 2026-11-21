@@ -13,7 +13,7 @@ async function setup() {
   const item = (name: string) => (s.db.prepare('SELECT id FROM items WHERE name = ?').get(name) as { id: number }).id;
   const order = (o: object = {}) =>
     s.call('/api/orders', {
-      type: 'pickup',
+      table: 1,
       name: 'Asha',
       phone: '98765 43210',
       lines: [{ itemId: item('Elaichi Chai'), size: 'M', qty: 2 }],
@@ -22,7 +22,7 @@ async function setup() {
   return { ...s, item, order };
 }
 
-test('pickup order: server prices it, gives a token and a long private id', async () => {
+test('table order: server prices it, gives a token and a long private id', async () => {
   const { db, call, item, order } = await setup();
   const a = await order({
     note: '  less sugar ',
@@ -83,13 +83,41 @@ test('bad orders are rejected with a clear message', async () => {
   assert.match(await error({ name: '  ' }), /name/);
   assert.match(await error({ phone: '12345' }), /mobile/);
   assert.match(await error({ note: 'x'.repeat(201) }), /note/);
-  assert.match(await error({ type: 'drone' }), /pickup or delivery/);
   assert.match(await error({ lines: [] }), /empty/);
   assert.match(await error({ lines: 'chai' }), /empty/);
   assert.match(await error({ lines: [{ itemId: 9999, qty: 1 }] }), /no longer on the menu/);
   assert.match(await error({ lines: [{ itemId: item('Rose Chai'), qty: 1 }] }), /size/);
   db.prepare("UPDATE items SET sold_out = 1 WHERE name = 'Elaichi Chai'").run();
   assert.match(await error({}), /sold out/);
+});
+
+test('places a table order', async () => {
+  const { db, call, order } = await setup();
+  const a = await order({ table: 3 });
+  assert.equal(a.status, 201);
+  const view = await call(`/api/orders/${a.body.id}`);
+  assert.equal(view.body.table, 3);
+  assert.deepEqual(Object.keys(view.body).sort(), [
+    'couponCode', 'createdAt', 'discount', 'discountKind', 'lines', 'name', 'note', 'paymentMethod', 'stamped', 'status',
+    'subtotal', 'table', 'token', 'total', 'yours',
+  ]);
+  assert.equal(db.prepare('SELECT type FROM orders WHERE id = ?').pluck().get(a.body.id), 'table');
+});
+
+test('rejects tables outside 1..tableCount', async () => {
+  const { db, order } = await setup();
+  for (const table of [0, 5, '2', 2.5, undefined]) {
+    const r = await order({ table });
+    assert.deepEqual([r.status, r.body.error], [400, 'Please choose your table.'], String(table));
+  }
+  db.prepare("INSERT INTO settings (key, value) VALUES ('tableCount', '6')").run();
+  assert.equal((await order({ table: 5 })).status, 201);
+});
+
+test('cancel route is gone', async () => {
+  const { call, order } = await setup();
+  const { id } = (await order()).body;
+  assert.equal((await call(`/api/orders/${id}/cancel`, {})).status, 404);
 });
 
 test('order page gets live status updates', async () => {

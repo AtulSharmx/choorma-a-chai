@@ -1,7 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import Razorpay from 'razorpay';
-import type { DB } from './db.ts';
-import { getSettings } from './settings.ts';
 
 // Razorpay online payment. Keys only from the environment (.env locally); test keys start with rzp_test_.
 // Going live = put the live keys in the environment. No code changes.
@@ -14,8 +12,8 @@ const keys = () => {
 /** For the admin: are keys set, and are they test keys (yellow "Test mode" bar)? */
 export const paymentsInfo = () => ({ configured: !!keys(), testMode: !!keys()?.keyId.startsWith('rzp_test_') });
 
-/** Customers see "Pay online" only when the owner switched it on and keys are set. */
-export const onlinePaymentOn = (db: DB) => !!keys() && getSettings(db).onlinePayment;
+/** Customers see "Pay with UPI" whenever the keys are set. */
+export const onlinePaymentOn = () => !!keys();
 
 export const publicKeyId = () => keys()?.keyId ?? null;
 

@@ -4,17 +4,15 @@ export type Status = {
   closedReason: string | null;
   closed: 'paused' | 'off_day' | 'hours' | null; // why ordering is closed
   acceptingOrders?: boolean;
-  deliveryClosedReason: string | null;
   openTime: string;
   closeTime: string;
   lastOrderTime: string;
   cafe: { name: string; phone: string; address: string };
   offerBanner: string;
-  onlinePayment: boolean;
-  delivery: { minOrder: number; freeAbove: number; fee: number; radiusM: number; cafe: { lat: number; lng: number } };
+  onlinePayment: boolean; // "Pay with UPI": Razorpay keys are set
+  tableCount: number; // tables 1…N
   rewardChai: { name: string; price: number | null } | null; // Kulhad Club: the free Large chai
 };
-export type OrderType = 'pickup' | 'delivery';
 
 /** This phone's own customer info (see server/customers.ts). Stamps etc. only once `verified`. */
 export type Me = {
@@ -28,7 +26,7 @@ export type Me = {
   birthday?: { day: number; month: number } | null;
   askBirthday?: boolean;
   birthdayOffer?: { amount: number; minOrder: number } | null;
-  orders: { id: string; token: number; type: OrderType; status: string; total: number; createdAt: number }[];
+  orders: { id: string; token: number; table: number | null; status: string; total: number; createdAt: number }[]; // table: null for old rows
 };
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

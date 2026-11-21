@@ -40,7 +40,7 @@ async function setup() {
   const customer = () => {
     const c = s.client();
     const order = async (o: object = {}) =>
-      (await c.call('/api/orders', { type: 'pickup', name: 'Asha', phone: '9123456789', lines: [{ itemId: item('Tandoori Burger'), qty: 1 }], ...o })).body as {
+      (await c.call('/api/orders', { table: 3, name: 'Asha', phone: '9123456789', lines: [{ itemId: item('Tandoori Burger'), qty: 1 }], ...o })).body as {
         id: string;
         token: number;
       };
@@ -66,8 +66,8 @@ test('public key; subscribing needs an order from this browser and a real push s
   assert.equal(db.prepare('SELECT COUNT(*) FROM push_subscriptions').pluck().get(), 1);
 });
 
-test('push on Ready and on Out for delivery, only to the browser that ordered', async () => {
-  const { customer, move } = await setup();
+test('push on Ready, only to the browser that ordered', async () => {
+  const { db, customer, move } = await setup();
   const c = customer();
   const stranger = customer(); // same phone number, another browser
   const a = await c.order();
@@ -79,16 +79,14 @@ test('push on Ready and on Out for delivery, only to the browser that ordered', 
   assert.equal(sent.length, 0);
   await move(a.id, 'ready');
   assert.deepEqual(sent, [
-    { endpoint: sub('mine').endpoint, body: `#${a.token} — Your order is ready! Collect it at the counter.`, url: `/order/${a.id}` },
+    { endpoint: sub('mine').endpoint, body: `#${a.token} is ready — it's coming to Table 3.`, url: `/order/${a.id}` },
   ]);
 
   sent = [];
-  const d = await c.order({
-    type: 'delivery',
-    address: { building: 'Sunrise PG', flat: '204' },
-  });
-  await move(d.id, 'preparing', 'out_for_delivery');
-  assert.deepEqual(sent.map((p) => [p.endpoint, p.body]), [[sub('mine').endpoint, `#${d.token} — Your order is on the way!`]]);
+  const old = await c.order();
+  db.prepare('UPDATE orders SET table_no = NULL WHERE id = ?').run(old.id); // placed before tables
+  await move(old.id, 'preparing', 'ready');
+  assert.deepEqual(sent.map((p) => p.body), [`#${old.token} is ready.`]);
 });
 
 test('the kulhad that completes the card sends "Your FREE Large Chai is ready"', async () => {

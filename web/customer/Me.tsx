@@ -11,10 +11,7 @@ const STATUS_TEXT: Record<string, string> = {
   new: 'Received',
   preparing: 'Preparing',
   ready: 'Ready',
-  out_for_delivery: 'Out for delivery',
-  completed: 'Collected',
-  delivered: 'Delivered',
-  not_found: 'Not delivered',
+  completed: 'Served',
   cancelled: 'Cancelled',
 };
 
@@ -76,7 +73,7 @@ export function KulhadCard({ stamps, chai, landed = false }: { stamps: number; c
         {toGoText(toGo)}
         {chai?.price && toGo > 2 && <span className="kc-worth"> (worth ₹{chai.price})</span>}
       </p>
-      <p className="kc-sub">1 kulhad for each collected order of ₹49 or more, one a day.</p>
+      <p className="kc-sub">1 kulhad for each served order of ₹49 or more, one a day.</p>
     </section>
   );
 }
@@ -98,7 +95,7 @@ function RewardTicket({ chai, landed, extra }: { chai?: Status['rewardChai']; la
         Add my free chai
       </button>
       <p className="rt-sub">
-        Add it to any order, or order it on its own for pickup.
+        Add it to any order, or order it on its own.
         {extra > 0 && ` ${extra} kulhad${extra > 1 ? 's' : ''} already on your next card.`}
       </p>
     </section>
@@ -255,7 +252,7 @@ export function MePage({ me, status }: { me?: Me; status?: Status }) {
       )}
       {!editing && me?.known && !me.verified && (
         <p className="card">
-          Your Kulhad Club card starts when your first order is collected: 1 kulhad per order of ₹49 or more,{' '}
+          Your Kulhad Club card starts when your first order is served: 1 kulhad per order of ₹49 or more,{' '}
           {KULHADS_FOR_REWARD} kulhads = FREE Large Chai.
         </p>
       )}
@@ -276,8 +273,7 @@ export function MePage({ me, status }: { me?: Me; status?: Status }) {
                   <span className="row-text">
                     <span className="item-name">
                       {new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}
-                      {', '}
-                      {o.type === 'delivery' ? 'delivery' : 'pickup'}
+                      {o.table && `, Table ${o.table}`}
                     </span>
                     <span className="muted">
                       {STATUS_TEXT[o.status] ?? o.status} · ₹{o.total}

@@ -1,22 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { api, ApiError, liveEvents } from '../api.ts';
-import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, FlameIcon, PinIcon, PrinterIcon, ScreenIcon } from '../icons.tsx';
+import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, FlameIcon, PrinterIcon, ScreenIcon } from '../icons.tsx';
 import { playDing, unlockSound } from '../sound.ts';
 import { load, save } from '../storage.ts';
-import { formatPhone, Kot, locationText, printSlips, slipsFor, TEST_ORDER, type DeliveryInfo, type SlipOrder } from './print.tsx';
+import { Kot, placeText, printSlips, TEST_ORDER, type SlipOrder } from './print.tsx';
 
-type OrderType = 'pickup' | 'delivery';
 type AdminOrder = SlipOrder & {
   id: string;
-  type: OrderType;
-  status: 'new' | 'preparing' | 'ready' | 'out_for_delivery';
+  status: 'new' | 'preparing' | 'ready';
   total: number;
   seenAt: number | null;
   paymentMethod: 'cash' | 'upi' | 'online' | null;
   discount: number;
   discountKind: 'coupon' | 'birthday' | 'free_chai' | null;
   couponCode: string | null;
-  delivery: DeliveryInfo | null;
 };
 
 const offerText = (o: AdminOrder) =>
@@ -30,44 +27,25 @@ const offerText = (o: AdminOrder) =>
 type Live = {
   orders: AdminOrder[];
   acceptingOrders: boolean;
-  deliveryEnabled: boolean;
   businessDay: string;
   today: { orders: number; sales?: number }; // sales: admin only
 };
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
 const COLUMNS = [
-  { key: 'new', statuses: ['new'], title: 'New', icon: <ClockIcon /> },
-  { key: 'preparing', statuses: ['preparing'], title: 'Preparing', icon: <FlameIcon /> },
-  { key: 'ready', statuses: ['ready', 'out_for_delivery'], title: 'Ready · Out for delivery', icon: <CheckIcon /> },
+  { key: 'new', title: 'New', icon: <ClockIcon /> },
+  { key: 'preparing', title: 'Preparing', icon: <FlameIcon /> },
+  { key: 'ready', title: 'Ready', icon: <CheckIcon /> },
 ];
 // The one big button: the next step for this order.
-const NEXT: Record<OrderType, Record<string, { status: string; label: string }>> = {
-  pickup: {
-    new: { status: 'preparing', label: 'Accept' },
-    preparing: { status: 'ready', label: 'Mark ready' },
-    ready: { status: 'completed', label: 'Collected' },
-  },
-  delivery: {
-    new: { status: 'preparing', label: 'Accept' },
-    preparing: { status: 'out_for_delivery', label: 'Out for delivery' },
-    out_for_delivery: { status: 'delivered', label: 'Delivered' },
-  },
+const NEXT: Record<AdminOrder['status'], { status: string; label: string }> = {
+  new: { status: 'preparing', label: 'Accept' },
+  preparing: { status: 'ready', label: 'Mark ready' },
+  ready: { status: 'completed', label: 'Served' },
 };
 
-/** The small secondary action under the big button. */
-function sideAction(o: AdminOrder) {
-  const refund = o.paymentMethod === 'online' ? ' It was paid online: refund it from the Razorpay dashboard.' : '';
-  if (o.type === 'delivery' && o.status === 'new')
-    return { label: 'Reject', status: 'cancelled', ask: `Reject order #${o.token}? The customer will see “Cancelled”.${refund}` };
-  if (o.status === 'out_for_delivery')
-    return {
-      label: 'Customer not found',
-      status: 'not_found',
-      ask: `Mark #${o.token} as “customer not found / refused”? This number gets a strike. After 2 strikes, cash on delivery is switched off for it.`,
-    };
-  return { label: 'Cancel order', status: 'cancelled', ask: `Cancel order #${o.token}? The customer will see “Cancelled”.${refund}` };
-}
+const cancelAsk = (o: AdminOrder) =>
+  `Cancel order #${o.token}? The customer will see “Cancelled”.${o.paymentMethod === 'online' ? ' It was paid online: refund it from the Razorpay dashboard.' : ''}`;
 const LATE_MINUTES = 10;
 // `now` only ticks every 30 seconds, so an order can be newer than it.
 const minutesSince = (now: number, ms: number) => Math.max(0, Math.floor((now - ms) / 60_000));
@@ -154,8 +132,8 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
 
   async function advance(o: AdminOrder) {
     // Print after the server confirms, so a double click on two screens prints once.
-    if ((await post(o, 'status', { status: NEXT[o.type][o.status].status })) && o.status === 'new' && autoPrint)
-      printSlips(slipsFor(o));
+    if ((await post(o, 'status', { status: NEXT[o.status].status })) && o.status === 'new' && autoPrint)
+      printSlips(<Kot order={o} />);
   }
 
   function open(o: AdminOrder) {
@@ -191,12 +169,6 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
             offText="Not accepting orders"
             onChange={(on) => api('/admin/switches', { acceptingOrders: on }).then(refresh, (e) => flash(e.message))}
           />
-          <ShopSwitch
-            on={live?.deliveryEnabled ?? true}
-            onText="Delivery on"
-            offText="Delivery off"
-            onChange={(on) => api('/admin/switches', { deliveryEnabled: on }).then(refresh, (e) => flash(e.message))}
-          />
           <LaptopMenu warning={[!soundOn && 'Sound off', !autoPrint && 'Auto-print off'].filter(Boolean).join(', ')}>
             <Switch
               label="Sound"
@@ -231,9 +203,6 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
       {live && !live.acceptingOrders && (
         <p className="banner off">Not accepting orders. Customers still see the menu, with “We're not taking orders right now”.</p>
       )}
-      {live && live.acceptingOrders && !live.deliveryEnabled && (
-        <p className="banner off">Delivery is OFF. Customers can only choose pickup.</p>
-      )}
       {soundOn && soundBlocked && (
         <button className="banner" onClick={() => playDing().then(() => setSoundBlocked(false), () => {})}>
           The browser blocked the order sound. Click here to turn it on.
@@ -247,7 +216,7 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
 
       <div className="board">
         {COLUMNS.map((col) => {
-          const inColumn = orders.filter((o) => col.statuses.includes(o.status));
+          const inColumn = orders.filter((o) => o.status === col.key);
           return (
             <section key={col.key} className={`column col-${col.key}`} aria-label={col.title}>
               <h2 className="rail">
@@ -256,22 +225,18 @@ export function LiveOrders({ onNewCount, onLoggedOut }: { onNewCount: (n: number
                 <span className="count">{inColumn.length}</span>
               </h2>
               <div className="slips">
-                {inColumn.map((o) => {
-                  const side = sideAction(o);
-                  return (
-                    <Slip
-                      key={o.id}
-                      o={o}
-                      now={now}
-                      action={o.status === 'new' && autoPrint ? 'Accept & print' : NEXT[o.type][o.status].label}
-                      sideLabel={side.label}
-                      onOpen={() => open(o)}
-                      onAdvance={() => advance(o)}
-                      onReprint={() => printSlips(slipsFor(o))}
-                      onSide={() => confirm(side.ask) && post(o, 'status', { status: side.status })}
-                    />
-                  );
-                })}
+                {inColumn.map((o) => (
+                  <Slip
+                    key={o.id}
+                    o={o}
+                    now={now}
+                    action={o.status === 'new' && autoPrint ? 'Accept & print' : NEXT[o.status].label}
+                    onOpen={() => open(o)}
+                    onAdvance={() => advance(o)}
+                    onReprint={() => printSlips(<Kot order={o} />)}
+                    onCancel={() => confirm(cancelAsk(o)) && post(o, 'status', { status: 'cancelled' })}
+                  />
+                ))}
                 {inColumn.length === 0 && <p className="empty-col">No orders</p>}
               </div>
             </section>
@@ -346,16 +311,15 @@ type SlipProps = {
   o: AdminOrder;
   now: number;
   action: string;
-  sideLabel: string;
   onOpen: () => void;
   onAdvance: () => void;
   onReprint: () => void;
-  onSide: () => void;
+  onCancel: () => void;
 };
 
 /**
  * How the customer chose to pay at checkout, and whether it's paid. Nothing to tap: online payments
- * arrive already paid; paying at the counter / on delivery counts as paid once it's Collected / Delivered.
+ * arrive already paid; paying at the counter counts as paid once it's Served.
  */
 function PayBox({ o }: { o: AdminOrder }) {
   const [how, paid] =
@@ -365,7 +329,7 @@ function PayBox({ o }: { o: AdminOrder }) {
         ? ['Paid online by UPI', true]
         : o.paymentMethod // marked by hand before this screen changed
           ? [`Paid by ${o.paymentMethod === 'cash' ? 'cash' : 'UPI'}`, true]
-          : [o.type === 'delivery' ? 'Cash on delivery' : 'Pay at counter', false];
+          : ['Pay at counter', false];
   return (
     <div className={paid ? 'pay-box paid' : 'pay-box'}>
       <p className="pay-line">
@@ -382,18 +346,16 @@ function PayBox({ o }: { o: AdminOrder }) {
             <ClockIcon size={16} /> Not paid yet
           </span>
         )}
-        {paid ? 'Nothing to collect.' : o.type === 'delivery' ? 'Rider collects cash or UPI.' : 'Customer pays when collecting.'}
+        {paid ? 'Nothing to collect.' : 'Customer pays at the counter.'}
       </p>
     </div>
   );
 }
 
 /** A paper kitchen chit pinned on the rail. */
-function Slip({ o, now, action, sideLabel, onOpen, onAdvance, onReprint, onSide }: SlipProps) {
+function Slip({ o, now, action, onOpen, onAdvance, onReprint, onCancel }: SlipProps) {
   const minutes = minutesSince(now, o.createdAt);
   const unseen = o.status === 'new' && !o.seenAt;
-  const d = o.delivery;
-  const stage = d && (o.status === 'new' ? 'Waiting for accept' : o.status === 'out_for_delivery' ? 'Out for delivery' : '');
   const placed = new Date(o.createdAt).toLocaleTimeString('en-IN', {
     hour: 'numeric',
     minute: '2-digit',
@@ -410,48 +372,9 @@ function Slip({ o, now, action, sideLabel, onOpen, onAdvance, onReprint, onSide 
           </span>
         </header>
         <p className="slip-type">
-          <span className={d ? 'type-tag delivery' : 'type-tag'}>{o.type.toUpperCase()}</span>
-          {stage && <span>{stage}</span>}
+          <span className="type-tag">{placeText(o)}</span>
           {unseen && <span className="new-tag">NEW</span>}
         </p>
-        {d && (
-          <div className="slip-delivery">
-            <p>
-              <PinIcon size={18} />
-              <span>
-                {d.building}, {d.flat}
-                {d.landmark && ` · ${d.landmark}`}
-              </span>
-            </p>
-            <p className={d.distanceM == null ? 'loc-warn' : 'loc-ok'}>
-              {d.distanceM == null ? <AlertIcon size={18} /> : <CheckIcon size={18} />}
-              <span>
-                {d.distanceM == null ? 'Location not verified: call before accepting' : `Location checked · ${locationText(d)}`}
-                {d.lat != null && (
-                  <>
-                    {' · '}
-                    <a href={`https://www.google.com/maps?q=${d.lat},${d.lng}`} target="_blank" rel="noreferrer">
-                      Map
-                    </a>
-                  </>
-                )}
-              </span>
-            </p>
-            {d.delivered + d.failed === 0 ? (
-              <div className="new-customer">
-                <span className="new-tag">New customer</span>
-                <a className="button call" href={`tel:+91${d.phone}`}>
-                  Call customer · {formatPhone(d.phone)}
-                </a>
-              </div>
-            ) : (
-              <p>
-                {d.delivered} delivered, {d.failed} failed ·{' '}
-                <a href={`tel:+91${d.phone}`}>{formatPhone(d.phone)}</a>
-              </p>
-            )}
-          </div>
-        )}
         <ul className="slip-items">
           {o.lines.map((l, i) => (
             <li key={i}>
@@ -475,7 +398,7 @@ function Slip({ o, now, action, sideLabel, onOpen, onAdvance, onReprint, onSide 
         </button>
         <div className="slip-links">
           <button onClick={onReprint}>Reprint</button>
-          <button onClick={onSide}>{sideLabel}</button>
+          <button onClick={onCancel}>Cancel order</button>
         </div>
       </article>
     </div>

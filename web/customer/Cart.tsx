@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatDistance } from '../../server/geo.ts';
 import { unitPrice, type CartLine, type MenuItem } from '../../server/pricing.ts';
 import { api } from '../api.ts';
-import { BackIcon, CheckIcon, ChevronIcon, GiftIcon, PhoneIcon, PinIcon, TagIcon } from '../icons.tsx';
+import { BackIcon, CheckIcon, ChevronIcon, GiftIcon, TagIcon } from '../icons.tsx';
 import { Link, navigate } from '../nav.tsx';
 import { loadCheckout, openCheckout, type PayStart } from '../pay.ts';
 import { unlockSound } from '../sound.ts';
 import { load, save } from '../storage.ts';
-import { cartTotal, itemCount, SIZE_NAMES, type LastOrder, type Me, type OrderType, type Status } from './cart.ts';
-import { checkoutProblem, closedText, type CheckoutState } from './flow.ts';
-import type { Located } from './location.ts';
+import { cartTotal, itemCount, SIZE_NAMES, type LastOrder, type Me, type Status } from './cart.ts';
+import { checkoutProblem, closedText } from './flow.ts';
 import { Stepper } from './Menu.tsx';
 
 type Props = {
@@ -18,42 +16,26 @@ type Props = {
   setCart: (c: CartLine[]) => void;
   status?: Status;
   me?: Me;
-  type: OrderType | null;
-  setType: (t: OrderType) => void;
-  located: Located; // delivery: the "Use my current location" check (shared with the menu)
-  locate: () => void;
+  table: number | null; // null = no valid table yet: the checkout asks for it
+  setTable: (t: number) => void;
   onPlaced: () => void;
 };
 
 type Discount = { kind: 'coupon'; code: string } | { kind: 'birthday' } | { kind: 'free_chai' }; // free_chai: Kulhad Club
-type Quote = { subtotal: number; discount: number; deliveryFee: number; total: number };
-// What the order button needs to know about the location check.
-const LOCATION: Record<Located['state'], CheckoutState['location']> = {
-  idle: 'not_tried',
-  checking: 'finding',
-  far: 'outside',
-  ok: 'inside',
-  weak: 'unchecked',
-  blocked: 'unchecked',
-  failed: 'unchecked',
-};
+type Quote = { subtotal: number; discount: number; total: number };
 
 /** The whole checkout on one screen, top to bottom; payment is the last choice. */
-export function Checkout({ menu, cart, setCart, status, me, type, setType, located, locate, onPlaced }: Props) {
+export function Checkout({ menu, cart, setCart, status, me, table, setTable, onPlaced }: Props) {
   const saved = load('customer', { name: '', phone: '' });
-  const savedAddress = load('address', { building: '', flat: '', landmark: '' });
   const [name, setName] = useState(saved.name);
   const [phone, setPhone] = useState(saved.phone);
   const [note, setNote] = useState('');
   const [noteOpen, setNoteOpen] = useState(false);
-  const [address, setAddress] = useState(savedAddress);
+  const [pickingTable, setPickingTable] = useState(false); // "Change" was tapped
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const d = status?.delivery;
-  const delivery = type === 'delivery' && d;
   const subtotal = cartTotal(cart, menu);
-  const fee = delivery && subtotal < delivery.freeAbove ? delivery.fee : 0;
   const lineFor = (l: CartLine) => menu.find((i) => i.id === l.itemId)!;
 
   // ---------- offers: one per order ----------
@@ -63,11 +45,11 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
   const [couponOpen, setCouponOpen] = useState(false);
   const [code, setCode] = useState('');
   const [couponError, setCouponError] = useState('');
-  const quoteFor = (discount: Discount, as = type) => api<Quote>('/orders/quote', { type: as ?? 'pickup', lines: cart, discount });
+  const quoteFor = (discount: Discount) => api<Quote>('/orders/quote', { lines: cart, discount });
 
-  async function apply(discount: Discount, as = type) {
+  async function apply(discount: Discount) {
     try {
-      setQuote(await quoteFor(discount, as));
+      setQuote(await quoteFor(discount));
       setApplied(discount); // replaces any other offer
       setOfferNote('');
       setCouponError('');
@@ -82,8 +64,8 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
     setApplied(null);
     setQuote(null);
   };
-  // Cart or pickup/delivery changed: check the offer still fits, or take it off and say why.
-  const cartKey = JSON.stringify([cart, type]);
+  // Cart changed: check the offer still fits, or take it off and say why.
+  const cartKey = JSON.stringify(cart);
   useEffect(() => {
     if (!applied) return;
     setQuote(null);
@@ -93,15 +75,10 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
     });
   }, [cartKey]);
 
-  const total = quote ? quote.total : subtotal + fee;
+  const total = quote ? quote.total : subtotal;
   const freeChai = applied?.kind === 'free_chai' ? status?.rewardChai : null; // the Kulhad Club chai in this order
 
-  // The free chai on its own is a pickup order (delivery has a minimum).
-  function addFreeChai() {
-    const as = cart.length ? type : 'pickup';
-    if (!cart.length) setType('pickup');
-    apply({ kind: 'free_chai' }, as);
-  }
+  const addFreeChai = () => apply({ kind: 'free_chai' });
   // "Add my free chai" on the Kulhad Club card or the menu: add it once the card is known.
   useEffect(() => {
     if (!me?.freeChai || !load('claimReward', false)) return;
@@ -113,22 +90,18 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
   const canPayOnline = !!status?.onlinePayment && total > 0;
   const [payChoice, setPayChoice] = useState<'later' | 'upi'>('later');
   const payUpi = canPayOnline && payChoice === 'upi';
-  // Online payment can't stay selected if it is switched off or not set up.
+  // Online payment can't stay selected if it is not set up (or there is nothing to pay).
   useEffect(() => {
     if (!canPayOnline && payChoice === 'upi') setPayChoice('later');
   }, [canPayOnline]);
 
   const body = {
-    type: type ?? undefined,
+    table: table ?? undefined,
     name,
     phone,
     note,
     lines: cart,
     discount: applied ?? undefined,
-    ...(type === 'delivery' && {
-      address,
-      location: located.state === 'ok' ? { lat: located.lat, lng: located.lng, accuracy: located.accuracy } : undefined,
-    }),
   };
   const bodyKey = JSON.stringify(body);
 
@@ -136,14 +109,9 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
     items: itemCount(cart) + (freeChai ? 1 : 0),
     soldOut: cart.some((l) => lineFor(l).sold_out),
     closed: status ? closedText(status) : 'Loading…',
-    type,
-    deliveryClosed: type === 'delivery' ? (status?.deliveryClosedReason ?? null) : null,
-    belowMinimum: delivery ? Math.max(0, delivery.minOrder - subtotal) : 0,
-    location: LOCATION[located.state],
+    table,
     name,
     phone,
-    building: address.building,
-    flat: address.flat,
     offerPending: !!applied && !quote,
     payingOnline: false,
     paymentReady: false,
@@ -182,7 +150,6 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
   function finish({ id, token }: { id: string; token: number }) {
     navigator.vibrate?.(20); // one light tap: the order went through
     save('customer', { name: name.trim(), phone: phone.trim() });
-    if (type === 'delivery') save('address', address);
     save('lastOrder', { id, token, at: Date.now() } satisfies LastOrder);
     setCart([]);
     onPlaced();
@@ -290,68 +257,32 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
         </Link>
       </section>
 
-      {/* b) pickup or delivery */}
+      {/* b) the table: from its QR code, or picked here */}
       <section className="card">
-        <h2>How do you want it?</h2>
-        <div className="choices" role="radiogroup" aria-label="How do you want it?">
-          <Choice checked={type === 'pickup'} onSelect={() => setType('pickup')} title="Pickup at counter" />
-          <Choice
-            checked={type === 'delivery'}
-            onSelect={() => {
-              setType('delivery');
-              if (located.state === 'idle') locate(); // this tap may ask for location permission
-            }}
-            title="Home delivery"
-            hint={d ? `Within ${formatDistance(d.radiusM)}` : undefined}
-            disabled={!!status?.deliveryClosedReason}
-          />
-        </div>
-        {status?.deliveryClosedReason && <p className="muted">{status.deliveryClosedReason}</p>}
-
-        {type === 'delivery' && d && !status?.deliveryClosedReason && (
-          <div className="delivery-box">
-            {subtotal < d.minOrder ? (
-              <p>
-                <b>Minimum order for delivery is ₹{d.minOrder}.</b> Add ₹{d.minOrder - subtotal} more.
-              </p>
-            ) : fee > 0 ? (
-              <div className="nudge">
-                <p>
-                  Add <b>₹{d.freeAbove - subtotal}</b> more for free delivery
-                </p>
-                <div className="meter" role="progressbar" aria-label="Towards free delivery" aria-valuemin={0} aria-valuemax={d.freeAbove} aria-valuenow={subtotal}>
-                  <span style={{ width: `${(100 * subtotal) / d.freeAbove}%` }} />
-                </div>
-              </div>
-            ) : (
-              <p className="good">
-                <CheckIcon size={20} /> Free delivery
-              </p>
-            )}
-
-            <div className="locate" aria-live="polite">
-              <LocationCheck
-                located={located}
-                locate={locate}
-                radius={d.radiusM}
-                onPickup={() => setType('pickup')}
-                tel={status?.cafe.phone.replace(/[^+\d]/g, '')}
-              />
+        {table && !pickingTable ? (
+          <p>
+            <b>Table {table}</b> ·{' '}
+            <button type="button" className="link-button" onClick={() => setPickingTable(true)}>
+              Change
+            </button>
+          </p>
+        ) : (
+          <>
+            <h2>Which table are you at?</h2>
+            <div className="choices" role="radiogroup" aria-label="Which table are you at?">
+              {Array.from({ length: status?.tableCount ?? 0 }, (_, i) => i + 1).map((n) => (
+                <Choice
+                  key={n}
+                  checked={table === n}
+                  onSelect={() => {
+                    setTable(n);
+                    setPickingTable(false);
+                  }}
+                  title={`Table ${n}`}
+                />
+              ))}
             </div>
-
-            <label>
-              Building / PG name
-              <input value={address.building} onChange={(e) => setAddress({ ...address, building: e.target.value })} maxLength={80} autoComplete="address-line1" />
-            </label>
-            <label>
-              Flat / room number
-              <input value={address.flat} onChange={(e) => setAddress({ ...address, flat: e.target.value })} maxLength={40} autoComplete="address-line2" />
-            </label>
-            <label>
-              Landmark <span className="muted">(optional)</span>
-              <input value={address.landmark} onChange={(e) => setAddress({ ...address, landmark: e.target.value })} maxLength={80} />
-            </label>
-          </div>
+          </>
         )}
       </section>
 
@@ -497,12 +428,6 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
               <dd className="num">FREE</dd>
             </>
           )}
-          {type === 'delivery' && (
-            <>
-              <dt>Delivery</dt>
-              <dd className="num">{fee ? `₹${fee}` : 'FREE'}</dd>
-            </>
-          )}
           {!!quote?.discount && (
             <>
               <dt>Discount</dt>
@@ -526,8 +451,8 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
             <Choice
               checked={payChoice === 'later'}
               onSelect={() => setPayChoice('later')}
-              title={type === 'delivery' ? 'Cash on delivery' : 'Pay on Counter'}
-              hint="Cash or UPI"
+              title="Pay at counter"
+              hint="Cash or UPI, when you leave"
             />
             <Choice
               checked={payChoice === 'upi'}
@@ -555,86 +480,6 @@ export function Checkout({ menu, cart, setCart, status, me, type, setType, locat
       </div>
     </main>
   );
-}
-
-/** "Use my current location" and what it found. */
-function LocationCheck(p: { located: Located; locate: () => void; radius: number; onPickup: () => void; tel?: string }) {
-  const { located, locate } = p;
-  const area = formatDistance(p.radius);
-  const again = (
-    <button type="button" onClick={locate}>
-      Check again
-    </button>
-  );
-  const typeInstead = <p className="muted">Or just fill in your address below. The cafe will call you to confirm.</p>;
-  switch (located.state) {
-    case 'idle':
-      return (
-        <>
-          <button type="button" className="locate-button" onClick={locate}>
-            <PinIcon size={20} /> Use my current location
-          </button>
-          <p className="muted">We deliver within {area} of the cafe. Your phone's GPS checks it.</p>
-        </>
-      );
-    case 'checking':
-      return (
-        <p className="locating">
-          <PinIcon size={20} /> Finding you…{located.accuracy != null && ` accurate to ±${located.accuracy} m so far`}
-        </p>
-      );
-    case 'ok':
-      return (
-        <>
-          <p className="good">
-            <CheckIcon size={20} /> You're {formatDistance(located.distance)} from the cafe. We deliver here.
-          </p>
-          <p className="muted locate-detail">
-            GPS accurate to ±{located.accuracy} m.
-            <button type="button" className="link-button" onClick={locate}>
-              Check again
-            </button>
-          </p>
-        </>
-      );
-    case 'far':
-      return (
-        <>
-          <p className="error">
-            You're {formatDistance(located.distance)} from the cafe. We deliver only within {area}.
-          </p>
-          <div className="locate-actions">
-            <button type="button" className="primary" onClick={p.onPickup}>
-              Switch to pickup
-            </button>
-            {p.tel && (
-              <a className="button" href={`tel:${p.tel}`}>
-                <PhoneIcon size={18} /> Call cafe
-              </a>
-            )}
-            {again}
-          </div>
-        </>
-      );
-    case 'weak':
-      return (
-        <>
-          <p>
-            <b>Your location isn't exact yet</b> (±{located.accuracy} m). Turn on GPS or go near a window, then check again.
-          </p>
-          {again}
-          {typeInstead}
-        </>
-      );
-    default: // blocked or failed
-      return (
-        <>
-          <p>{located.message}</p>
-          {again}
-          {typeInstead}
-        </>
-      );
-  }
 }
 
 /** A big, obviously tappable option card (radio). */
