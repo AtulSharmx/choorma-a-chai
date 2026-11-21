@@ -3,3 +3,8 @@ dist/
 data/
 backups/
 .env
+
+# Local editor / agent config
+.claude/
+AGENTS.md
+CLAUDE.md

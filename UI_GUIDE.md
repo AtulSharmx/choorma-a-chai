@@ -1,4 +1,4 @@
-# Choorma à Chai — what the screens look like and how they flow
+# Choorma à Chai: what the screens look like and how they flow
 
 This describes the UI only (what people see and tap), not the code. It is the table-ordering demo (branch `table-demo`): customers order from their table, with no pickup, no home delivery and no token screen. There are three surfaces:
 
