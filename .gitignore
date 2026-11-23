@@ -9,3 +9,5 @@ backups/
 AGENTS.md
 CLAUDE.md
 .superpowers/
+.agents/
+.cursor/
