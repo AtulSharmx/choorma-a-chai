@@ -1,6 +1,5 @@
 # Table-ordering demo, phase 1 — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Turn the pickup + home-delivery app into a dine-in table-ordering demo: 4 tables with their own QR, no pickup or delivery anywhere, and Pay with UPI always offered.
 
@@ -11,7 +10,7 @@
 
 **Tech Stack:** Node 24 native TypeScript (no parameter properties, `erasableSyntaxOnly`), Express 5, better-sqlite3, React 19 + Vite 8, `node --test`.
 
-**Spec:** `docs/superpowers/specs/2026-11-20-table-demo-design.md`
+**Spec:** `docs/design/specs/2026-11-20-table-demo-design.md`
 
 ## Global Constraints
 
