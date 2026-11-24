@@ -131,7 +131,7 @@ test('settings: owner only, checked, and customers see the change', async () => 
 
 test('tableCount accepts 1..50 only', async () => {
   const { owner, call } = await setup();
-  assert.equal((await call('/api/status')).body.tableCount, 4); // default
+  assert.equal((await call('/api/status')).body.tableCount, 2); // default
   for (const n of [0, 51, 2.5, '6', null])
     assert.equal((await owner.call('/api/admin/settings', { tableCount: n })).status, 400, String(n));
   for (const n of [1, 50]) assert.equal((await owner.call('/api/admin/settings', { tableCount: n })).status, 200, String(n));

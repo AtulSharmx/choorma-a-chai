@@ -52,7 +52,7 @@ async function announce(url) {
   ===========================================================
    Website      ${url}
    Menu         ${url}/menu
-${[1, 2, 3, 4].map((n) => `   Table ${n}      ${url}/menu?table=${n}`).join('\n')}
+${[1, 2].map((n) => `   Table ${n}      ${url}/menu?table=${n}`).join('\n')}
    Dashboard    ${url}/admin
   ===========================================================
 ${setupCode ? `\n   First time only. Open the Dashboard and enter setup code: ${setupCode}\n` : ''}

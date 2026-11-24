@@ -22,7 +22,9 @@ export function Menu({ menu, cart, setCart, status, me, table }: Props) {
   const shown = q ? menu.filter((i) => i.name.toLowerCase().includes(q)) : menu;
   const inCart = (id: number) => itemCount(cart.filter((l) => l.itemId === id));
   const sectionId = (c: string) => `cat-${categories.indexOf(c)}`;
-  const closed = status ? closedText(status) : null;
+  const closedNow = status ? closedText(status) : null;
+  // Orders come only from a table: opened without its QR (website, shared link), the menu is browse-only.
+  const closed = closedNow ?? (status && !table ? 'To order, scan the QR code on your table.' : null);
   const live = me ? activeOrder(me.orders) : null;
   const initial = initialOf(load('customer', { name: '' }).name || me?.name);
 
@@ -104,8 +106,8 @@ export function Menu({ menu, cart, setCart, status, me, table }: Props) {
 
       <main className="menu-body">
         {closed && (
-          <p className="strip closed-strip" role="status">
-            <ClockIcon size={20} />
+          <p className={closedNow ? 'strip closed-strip' : 'strip table-strip'} role="status">
+            {closedNow && <ClockIcon size={20} />}
             {closed}
           </p>
         )}

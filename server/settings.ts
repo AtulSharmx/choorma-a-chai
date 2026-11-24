@@ -11,7 +11,7 @@ export type Settings = {
   cafeLat: number; // the website's map links
   cafeLng: number;
   acceptingOrders: boolean; // manual ON/OFF switch
-  tableCount: number; // tables 1…N, each with its own QR code
+  tableCount: number; // tables 1…N, each with its own QR code (2 for the demo)
   openTime: string;
   closeTime: string; // shown to customers; ordering stops at lastOrderTime
   lastOrderTime: string; // new orders stop
@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cafeLat: 28.395836,
   cafeLng: 77.041351,
   acceptingOrders: true,
-  tableCount: 4,
+  tableCount: 2,
   openTime: '08:00',
   closeTime: '02:00',
   lastOrderTime: '01:45',

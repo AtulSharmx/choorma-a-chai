@@ -286,7 +286,7 @@ The screen is split in two.
   - Cafe info: name, phone, address, latitude and longitude (the website's map links point there).
   - Hours: opens, closes, last order, optional weekly off day.
   - Birthday offer: ₹ off, minimum order.
-  - **Tables:** how many tables have a QR code (1 to 50, default 4), **Save tables**, and "Open the printable QR codes ↗". That page shows the link Table 1's code opens, a **Print** button, and one card per table, each on its own page (logo, **"Table 3"**, "Scan to order", the QR and the address).
+  - **Tables:** how many tables have a QR code (1 to 50, default 2), **Save tables**, and "Open the printable QR codes ↗". That page shows the link Table 1's code opens, a **Print** button, and one card per table, each on its own page (logo, **"Table 3"**, "Scan to order", the QR and the address).
   - **Kulhad Club reward:** which chai is the free Large one (default Elaichi Chai).
   - **Passwords:** a new staff password and a new admin password, with "Show passwords".
 

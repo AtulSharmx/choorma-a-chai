@@ -40,7 +40,7 @@ async function setup() {
   const customer = () => {
     const c = s.client();
     const order = async (o: object = {}) =>
-      (await c.call('/api/orders', { table: 3, name: 'Asha', phone: '9123456789', lines: [{ itemId: item('Tandoori Burger'), qty: 1 }], ...o })).body as {
+      (await c.call('/api/orders', { table: 2, name: 'Asha', phone: '9123456789', lines: [{ itemId: item('Tandoori Burger'), qty: 1 }], ...o })).body as {
         id: string;
         token: number;
       };
@@ -79,7 +79,7 @@ test('push on Ready, only to the browser that ordered', async () => {
   assert.equal(sent.length, 0);
   await move(a.id, 'ready');
   assert.deepEqual(sent, [
-    { endpoint: sub('mine').endpoint, body: `#${a.token} is ready — it's coming to Table 3.`, url: `/order/${a.id}` },
+    { endpoint: sub('mine').endpoint, body: `#${a.token} is ready — it's coming to Table 2.`, url: `/order/${a.id}` },
   ]);
 
   sent = [];

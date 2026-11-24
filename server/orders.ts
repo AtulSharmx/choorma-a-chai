@@ -140,7 +140,7 @@ export function ordersRouter(db: DB) {
     if (note.length > 200) return bad('Please keep the note under 200 characters.');
     const settings = getSettings(db);
     const table = b.table;
-    if (!Number.isInteger(table) || table < 1 || table > settings.tableCount) return bad('Please choose your table.');
+    if (!Number.isInteger(table) || table < 1 || table > settings.tableCount) return bad('Please scan the QR code on your table.');
 
     const now = Date.now();
     const closed = orderingClosedReason(now, settings);

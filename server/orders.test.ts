@@ -93,10 +93,10 @@ test('bad orders are rejected with a clear message', async () => {
 
 test('places a table order', async () => {
   const { db, call, order } = await setup();
-  const a = await order({ table: 3 });
+  const a = await order({ table: 2 });
   assert.equal(a.status, 201);
   const view = await call(`/api/orders/${a.body.id}`);
-  assert.equal(view.body.table, 3);
+  assert.equal(view.body.table, 2);
   assert.deepEqual(Object.keys(view.body).sort(), [
     'couponCode', 'createdAt', 'discount', 'discountKind', 'lines', 'name', 'note', 'paymentMethod', 'stamped', 'status',
     'subtotal', 'table', 'token', 'total', 'yours',
@@ -106,9 +106,9 @@ test('places a table order', async () => {
 
 test('rejects tables outside 1..tableCount', async () => {
   const { db, order } = await setup();
-  for (const table of [0, 5, '2', 2.5, undefined]) {
+  for (const table of [0, 3, '2', 2.5, undefined]) {
     const r = await order({ table });
-    assert.deepEqual([r.status, r.body.error], [400, 'Please choose your table.'], String(table));
+    assert.deepEqual([r.status, r.body.error], [400, 'Please scan the QR code on your table.'], String(table));
   }
   db.prepare("INSERT INTO settings (key, value) VALUES ('tableCount', '6')").run();
   assert.equal((await order({ table: 5 })).status, 201);

@@ -378,6 +378,11 @@ label.check,
   flex: none;
 }
 
+.table-strip {
+  border-left: 4px solid var(--new);
+  font-weight: 600;
+}
+
 .offer-strip {
   border-left: 4px solid var(--brown);
   font-size: 15px;
