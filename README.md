@@ -34,6 +34,24 @@ counter when the order is accepted.
 Loyalty is the Kulhad Club card: the customer's phone number is the identity, so there is
 nothing to carry and nothing to install.
 
+## Verified table-demo flow
+
+The table-demo flow was checked on 14 December 2026 with the live Render app:
+
+1. A phone scanned the Table 1 QR code and opened `/menu?table=1`.
+2. The customer ordered Desi Ghee Choorma, Dry Fruit Choorma and Caramel Coffee,
+   added the note "Less sugar in Coffee", and chose to pay at the counter.
+3. The order appeared in the Admin dashboard as **TABLE 1** with token **#1**.
+4. The staff accepted it, moved it through Preparing and Ready, and the customer's
+   Chrome notification showed `#1 is ready — it's coming to Table 1`.
+5. The customer received the **+1 Kulhad earned** popup, showing **1 of 7** kulhads.
+6. The staff marked the order **Served**. The customer's order page changed to
+   **Served. Enjoy!** and showed the complete item list, note and ₹180 total.
+
+This check covered the QR-to-table link, customer checkout, dashboard login and live
+orders, the ready notification, the Kulhad Club reward popup, and the final Served
+state. The table QR is for Table 1 only; Table 2 uses its own QR and table number.
+
 ## Table QR codes
 
 The demo has two tables, and each has its own QR code. The table number is inside the code, so the customer
