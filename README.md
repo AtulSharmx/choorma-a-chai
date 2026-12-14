@@ -44,18 +44,14 @@ show the full customer-to-counter journey.
 The dashboard recording shows the Admin login and the live order being handled on the
 counter laptop.
 
-<video src="https://raw.githubusercontent.com/AtulSharmx/choorma-a-chai/table-demo/docs/demo/dashboard.mp4" controls width="100%"></video>
-
-[Open the dashboard walkthrough video](docs/demo/dashboard.mp4)
+**[▶ Play the dashboard walkthrough video](docs/demo/dashboard.mp4)**
 
 ### Table 1 order from a phone
 
 The phone recording shows a customer scanning the Table 1 QR code, opening the menu,
 choosing items and placing the order.
 
-<video src="https://raw.githubusercontent.com/AtulSharmx/choorma-a-chai/table-demo/docs/demo/table-order.mp4" controls width="100%"></video>
-
-[Open the Table 1 order walkthrough video](docs/demo/table-order.mp4)
+**[▶ Play the Table 1 order walkthrough video](docs/demo/table-order.mp4)**
 
 ### Screenshots from the live test
 
