@@ -34,9 +34,38 @@ counter when the order is accepted.
 Loyalty is the Kulhad Club card: the customer's phone number is the identity, so there is
 nothing to carry and nothing to install.
 
-## Verified table-demo flow
+## Live demo proof — 14 December 2026
 
-The table-demo flow was checked on 14 December 2026 with the live Render app:
+The table-demo flow was checked with the live Render app. These videos and screenshots
+show the full customer-to-counter journey.
+
+### Dashboard walkthrough
+
+The dashboard recording shows the Admin login and the live order being handled on the
+counter laptop.
+
+![Dashboard walkthrough](docs/demo/dashboard.mp4)
+
+### Table 1 order from a phone
+
+The phone recording shows a customer scanning the Table 1 QR code, opening the menu,
+choosing items and placing the order.
+
+![Table 1 order walkthrough](docs/demo/table-order.mp4)
+
+### Screenshots from the live test
+
+| Chrome ready notification | Kulhad Club reward | Completed order |
+|---|---|---|
+| ![Chrome notification showing #1 is ready for Table 1](docs/demo/ready-notification.jpeg) | ![Plus one Kulhad earned popup](docs/demo/kulhad-earned.jpeg) | ![Served order page showing the complete order](docs/demo/served-order.jpeg) |
+
+The screenshots show:
+
+- Chrome notification: `#1 is ready — it's coming to Table 1`.
+- Kulhad Club popup: `+1 Kulhad earned` and `1 of 7 collected`.
+- Completed order: `Served. Enjoy!`, the full item list, note and ₹180 total.
+
+### What was tested
 
 1. A phone scanned the Table 1 QR code and opened `/menu?table=1`.
 2. The customer ordered Desi Ghee Choorma, Dry Fruit Choorma and Caramel Coffee,
@@ -50,7 +79,7 @@ The table-demo flow was checked on 14 December 2026 with the live Render app:
 
 This check covered the QR-to-table link, customer checkout, dashboard login and live
 orders, the ready notification, the Kulhad Club reward popup, and the final Served
-state. The table QR is for Table 1 only; Table 2 uses its own QR and table number.
+state.
 
 ## Table QR codes
 
