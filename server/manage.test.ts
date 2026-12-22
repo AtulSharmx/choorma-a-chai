@@ -121,7 +121,7 @@ test('settings: owner only, checked, and customers see the change', async () => 
   assert.equal((await save({ secret: 1 })).status, 400);
   assert.equal((await save({ deliveryFee: 25 })).status, 400); // delivery and the online payment switch are gone
   assert.equal((await save({ onlinePayment: true })).status, 400);
-  const r = await save({ tableCount: 6, cafePhone: ' +91 99999 00000 ', weeklyOffDay: 2, closeTime: '01:00' });
+  const r = await save({ tableCount: 6, cafePhone: ' +91 99999 00000 ', weeklyOffDay: 2, closeTime: '01:00', lastOrderTime: '00:45' });
   assert.equal(r.status, 200);
   const status = (await call('/api/status')).body;
   assert.deepEqual([status.tableCount, status.cafe.phone, status.closeTime], [6, '+91 99999 00000', '01:00']);
@@ -241,4 +241,39 @@ test('reports: today, this week (from Monday), this month — by business day', 
   const month = await report('month');
   assert.deepEqual([month.from, month.orders, month.sales], ['2026-10-01', 4, 348]);
   assert.equal((await counter.call('/api/admin/reports?period=today')).status, 403);
+});
+
+test('settings: hours that would keep the cafe closed or mix up the day are refused', async () => {
+  const { owner, db } = await setup();
+  const save = async (o: object) => (await owner.call('/api/admin/settings', o)).status;
+  assert.equal(await save({ openTime: '08:00', closeTime: '22:00', lastOrderTime: '23:00' }), 400); // orders after closing
+  assert.equal(await save({ openTime: '08:00', closeTime: '02:00', lastOrderTime: '08:00' }), 400); // would take orders at 3 AM, while closed
+  assert.equal(await save({ openTime: '07:00' }), 400); // tokens and reports start their day at 8 AM
+  assert.equal(await save({ openTime: '18:00', closeTime: '10:00', lastOrderTime: '09:30' }), 400); // #1 twice in one night
+  assert.equal(await save({ openTime: '09:00', closeTime: '22:00', lastOrderTime: '21:30' }), 200);
+  assert.equal(await save({ lastOrderTime: '22:30' }), 400); // checked against the saved hours too
+  assert.equal(await save({ toString: 'x' }), 400);
+  assert.equal(getSettings(db).lastOrderTime, '21:30');
+});
+
+test('search: +91 or 0 in front of a number still finds it; a token nobody has finds nothing', async () => {
+  const { owner, order } = await setup();
+  await order();
+  for (const q of ['919876543210', '09876543210', '98765']) {
+    assert.equal((await owner.call(`/api/admin/customers?q=${q}`)).body.length, 1, q);
+    assert.equal((await owner.call(`/api/admin/history?phone=${q}`)).body.length, 1, q);
+  }
+  assert.equal((await owner.call('/api/admin/history?token=123456')).body.length, 0);
+  assert.equal((await owner.call('/api/admin/history?phone=ab')).body.length, 0);
+});
+
+test('a photo that is too big says so', async () => {
+  const { owner, item, base } = await setup();
+  const res = await fetch(`${base}/api/admin/menu/items/${item('Vanilla Shake')}/photo`, {
+    method: 'POST',
+    headers: { 'content-type': 'image/jpeg', cookie: owner.cookie() },
+    body: Buffer.alloc(13 * 1024 * 1024),
+  });
+  assert.equal(res.status, 413);
+  assert.match(((await res.json()) as { error: string }).error, /too big/);
 });

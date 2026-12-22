@@ -22,8 +22,16 @@ export function liveEvents(url: string) {
  */
 export function watchOrder(id: string, onStatus: (status: string) => void) {
   const events = liveEvents(`/api/orders/${id}/events`); // reconnects by itself
-  events.onmessage = (e) => onStatus(JSON.parse(e.data).status);
-  const check = () => api<{ status: string }>(`/orders/${id}`).then((o) => onStatus(o.status), () => {});
+  let news = 0; // a slow answer must not undo something newer
+  const tell = (status: string) => {
+    news++;
+    onStatus(status);
+  };
+  events.onmessage = (e) => tell(JSON.parse(e.data).status);
+  const check = () => {
+    const asked = news;
+    api<{ status: string }>(`/orders/${id}`).then((o) => asked === news && tell(o.status), () => {});
+  };
   const onWake = () => {
     if (document.visibilityState === 'visible') check();
   };

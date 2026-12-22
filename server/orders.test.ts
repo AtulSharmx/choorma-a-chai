@@ -141,3 +141,46 @@ test('phone numbers', () => {
   assert.equal(normalizePhone('+91 98765-43210'), '9876543210');
   for (const p of ['12345', '5876543210', '98765432100', '', 9876543210]) assert.equal(normalizePhone(p), null, String(p));
 });
+
+test('sizes are S, M or L only: words every object knows are refused, not priced', async () => {
+  const { item, order } = await setup();
+  for (const size of ['toString', 'constructor', '__proto__', 'XL', 5]) {
+    const r = await order({ lines: [{ itemId: item('Elaichi Chai'), size, qty: 1 }] });
+    assert.equal(r.status, 400, String(size));
+    assert.match(r.body.error, /choose a valid size/);
+  }
+});
+
+test('a name that is too long says so', async () => {
+  const { order } = await setup();
+  assert.match((await order({ name: 'A'.repeat(41) })).body.error, /under 40 characters/);
+});
+
+test('sending the same order twice (the first answer got lost) places it once', async () => {
+  const { db, order } = await setup();
+  const requestId = 'a1b2c3d4e5f6a7b8c9d0';
+  const first = await order({ requestId });
+  const again = await order({ requestId });
+  assert.equal(first.status, 201);
+  assert.deepEqual([again.status, again.body], [201, first.body]);
+  assert.equal(db.prepare('SELECT COUNT(*) FROM orders').pluck().get(), 1);
+  assert.equal((await order({ requestId: 'zzzzzzzzzzzzzzzzzzzz' })).body.token, 2); // a new checkout is a new order
+  assert.equal((await order({ requestId: 'short' })).status, 400); // guessable keys are refused
+});
+
+test('checking an offer again and again never uses up the order limit', async () => {
+  const { call, item, order } = await setup();
+  const quote = () => call('/api/orders/quote', { lines: [{ itemId: item('Elaichi Chai'), size: 'M', qty: 2 }] });
+  for (let i = 0; i < 60; i++) assert.equal((await quote()).status, 200, `quote ${i}`);
+  assert.equal((await order()).status, 201);
+});
+
+test('a price that changed while the menu was open is shown first, never charged silently', async () => {
+  const { call, item } = await setup();
+  const order = { table: 1, name: 'Asha', phone: '9876543210', lines: [{ itemId: item('Desi Ghee Choorma'), qty: 1 }] };
+  const stale = await call('/api/orders', { ...order, total: 40 }); // the phone still shows the old ₹40
+  assert.equal(stale.status, 409);
+  assert.match(stale.body.error, /Prices have changed/);
+  assert.equal((await call('/api/orders', { ...order, total: 50 })).status, 201);
+  assert.equal((await call('/api/orders', order)).status, 201); // a page from before this check
+});

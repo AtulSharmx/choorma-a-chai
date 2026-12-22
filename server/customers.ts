@@ -7,8 +7,8 @@ import { getSettings } from './settings.ts';
 import { businessDay } from './time.ts';
 
 // Customers have no passwords. Their phone's browser gets a cookie when it orders. That cookie unlocks
-// the stamp card, birthday and free chai only after one of its orders was collected or delivered
-// (staff handed it over), so typing someone else's number on an order reveals and unlocks nothing.
+// the stamp card, birthday and free chai only after one of its orders was served (staff handed it
+// over), so typing someone else's number on an order reveals and unlocks nothing.
 
 const COOKIE = 'cid';
 const DAY_MS = 86_400_000;
@@ -71,11 +71,20 @@ export function perksFor(db: DB, device: Device | null, phone: string, day: stri
   };
 }
 
-/** After an order is saved: the free chai uses up 7 kulhads (a new card); the birthday offer is used for this year. */
-export function usePerk(db: DB, phone: string, kind: string | undefined, day: string) {
-  if (kind === 'free_chai')
-    db.prepare('UPDATE customers SET stamps = stamps - ? WHERE phone = ?').run(KULHADS_FOR_REWARD, phone);
+/**
+ * As an order is saved: the free chai uses up 7 kulhads (a new card); the birthday offer is used for this year.
+ * Returns false when the card is no longer full, so one card can never give two free chais.
+ * shortcut: two UPI payments prepared with the birthday offer both keep it (₹50 each), the money is already taken by
+ * then; refuse the second one while preparing if anyone ever does this.
+ */
+export function usePerk(db: DB, phone: string, kind: string | undefined, day: string): boolean {
   if (kind === 'birthday') db.prepare('UPDATE customers SET birthday_used_on = ? WHERE phone = ?').run(day, phone);
+  if (kind !== 'free_chai') return true;
+  return (
+    db
+      .prepare('UPDATE customers SET stamps = stamps - ? WHERE phone = ? AND stamps >= ?')
+      .run(KULHADS_FOR_REWARD, phone, KULHADS_FOR_REWARD).changes > 0
+  );
 }
 
 /** A cancelled order gives the free chai / birthday offer back. */
@@ -93,7 +102,7 @@ export function returnPerk(db: DB, orderId: string) {
 }
 
 /**
- * On collected / delivered: one kulhad (stamp) for ₹49 or more, at most one per phone per business day.
+ * On served: one kulhad (stamp) for ₹49 or more, at most one per phone per business day.
  * Returns true when this kulhad just completed the card (the free chai unlocks).
  */
 export function awardStamp(db: DB, orderId: string): boolean {
@@ -103,6 +112,8 @@ export function awardStamp(db: DB, orderId: string): boolean {
     business_day: string;
   };
   if (o.total < STAMP_MIN_TOTAL) return false;
+  // The orders themselves are asked too: last_stamp_day alone forgets, when an order left from yesterday is served today.
+  if (db.prepare('SELECT 1 FROM orders WHERE phone = ? AND business_day = ? AND stamped = 1').get(o.phone, o.business_day)) return false;
   db.prepare('INSERT INTO customers (phone) VALUES (?) ON CONFLICT (phone) DO NOTHING').run(o.phone);
   const { changes } = db
     .prepare('UPDATE customers SET stamps = stamps + 1, last_stamp_day = ? WHERE phone = ? AND last_stamp_day IS NOT ?')
@@ -150,7 +161,7 @@ export function meRouter(db: DB) {
         placed >= BIRTHDAY_ASK_FROM_ORDER &&
         (!c.birthday_skipped_at || Date.now() - c.birthday_skipped_at >= BIRTHDAY_SKIP_MS),
       birthdayOffer:
-        birthday && inBirthdayWindow(day, birthday) ? { amount: s.birthdayDiscount, minOrder: s.birthdayMinOrder } : null,
+        birthday && s.birthdayDiscount > 0 && inBirthdayWindow(day, birthday) ? { amount: s.birthdayDiscount, minOrder: s.birthdayMinOrder } : null,
     });
   });
 
@@ -158,7 +169,7 @@ export function meRouter(db: DB) {
   r.post('/birthday', (req, res) => {
     const device = deviceOf(db, req);
     if (!device?.verified)
-      return void res.status(403).json({ error: 'Your stamp card shows up here after your first order is collected.' });
+      return void res.status(403).json({ error: 'Your card opens after your first order is served.' });
     db.prepare('INSERT INTO customers (phone) VALUES (?) ON CONFLICT (phone) DO NOTHING').run(device.phone);
     const { day, month, skip } = req.body ?? {};
     if (skip === true) {

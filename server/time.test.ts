@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { businessDay, businessDayRange, orderingClosedReason, to12h } from './time.ts';
+import { businessDay, businessDayRange, nextOpening, orderingClosedReason, to12h } from './time.ts';
 import { DEFAULT_SETTINGS as S } from './settings.ts';
 
 const at = (ist: string) => Date.parse(`${ist}:00+05:30`); // '2026-10-30T01:00' in India time
@@ -42,4 +42,18 @@ test('weekly off day follows the business day, not the calendar day', () => {
   assert.ok(orderingClosedReason(at('2026-10-29T12:00'), s));
   assert.ok(orderingClosedReason(at('2026-10-30T01:00'), s)); // still the off day's night
   assert.equal(orderingClosedReason(at('2026-10-30T09:00'), s), null);
+});
+
+test('last order time the same as the opening time means open all day, not closed all day', () => {
+  const s = { ...S, lastOrderTime: '08:00' };
+  for (const t of ['2026-10-29T08:00', '2026-10-29T20:00', '2026-10-30T07:59']) assert.equal(orderingClosedReason(at(t), s), null, t);
+});
+
+test('when ordering opens next, around the weekly off day', () => {
+  const s = { ...S, weeklyOffDay: 0 }; // closed on Sundays; 1 Nov 2026 is a Sunday
+  assert.equal(nextOpening(at('2026-10-30T03:00'), s), 'at 8:00 AM'); // Friday night, opens this morning
+  assert.equal(nextOpening(at('2026-11-01T03:00'), s), 'tomorrow at 8:00 AM'); // Saturday's night: Sunday is off
+  assert.equal(nextOpening(at('2026-11-01T12:00'), s), 'tomorrow at 8:00 AM');
+  assert.equal(nextOpening(at('2026-11-02T01:00'), s), 'at 8:00 AM'); // still Sunday's business day, opens this morning
+  assert.equal(nextOpening(at('2026-10-31T23:30'), { ...s, lastOrderTime: '22:00' }), 'on Monday at 8:00 AM');
 });

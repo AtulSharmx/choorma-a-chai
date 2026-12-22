@@ -259,7 +259,7 @@ function policy(req: Request, s: Settings, path: string, title: string, descript
     h`    <header class="doc-head">
       <div class="wrap doc-head-in">
         <a class="doc-brand" href="/"><img src="/icon.svg" width="36" height="36" alt="" />${s.cafeName}</a>
-        <a class="btn btn-dark doc-order" href="/menu">Order now</a>
+        <a class="btn btn-dark doc-order" href="/menu">${orderingClosedReason(Date.now(), s) ? 'See the menu' : 'Order now'}</a>
       </div>
     </header>
     <main class="wrap doc">

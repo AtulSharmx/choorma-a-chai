@@ -97,7 +97,7 @@ test('the kulhad that completes the card sends "Your FREE Large Chai is ready"',
   await move(a.id, 'preparing', 'ready', 'completed'); // kulhad 1: no reward push
   assert.deepEqual(sent.map((p) => p.url), [`/order/${a.id}`]);
 
-  db.prepare("UPDATE customers SET stamps = 6, last_stamp_day = NULL WHERE phone = '9123456789'").run();
+  db.exec("UPDATE customers SET stamps = 6, last_stamp_day = NULL WHERE phone = '9123456789'; UPDATE orders SET stamped = 0"); // as if earlier days filled it
   sent = [];
   const b = await c.order();
   await move(b.id, 'preparing', 'ready', 'completed'); // kulhad 7

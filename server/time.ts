@@ -24,16 +24,27 @@ export function to12h(hhmm: string): string {
 }
 
 export const minuteOfDayIST = (ms: number) => Math.floor(((ms + IST_OFFSET_MS) % DAY_MS) / 60_000);
-const toMinutes = (hhmm: string) => {
+export const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 };
 // [from, to) window that may cross midnight, e.g. 08:00 → 01:45.
-const inWindow = (t: number, from: string, to: string) => {
+export const inWindow = (t: number, from: string, to: string) => {
   const a = toMinutes(from);
   const b = toMinutes(to);
-  return a <= b ? t >= a && t < b : t >= a || t < b;
+  return a < b ? t >= a && t < b : t >= a || t < b; // the same time twice = all day
 };
+
+/** When ordering opens next, for the closed strip: "at 8:00 AM", "tomorrow at 8:00 AM" or "on Monday at 8:00 AM". */
+export function nextOpening(ms: number, s: Settings): string {
+  const today = Math.floor((ms + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS; // midnight in India
+  const opens = [0, 1, 2]
+    .map((d) => today + d * DAY_MS + toMinutes(s.openTime) * 60_000)
+    .find((t) => t > ms && new Date(businessDay(t)).getUTCDay() !== s.weeklyOffDay)!;
+  const days = Math.floor((opens - today) / DAY_MS);
+  const day = new Date(opens).toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' });
+  return `${['', 'tomorrow ', `on ${day} `][days]}at ${to12h(s.openTime)}`;
+}
 
 /** null if an order can be placed now, otherwise the reason to show the customer. */
 export function orderingClosedReason(ms: number, s: Settings): string | null {

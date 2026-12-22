@@ -54,8 +54,8 @@ export const AlertIcon = ({ size }: { size?: number }) => (
     <path d="M12 10v4.5M12 17.5v.1" />
   </Svg>
 );
-export const TagIcon = () => (
-  <Svg>
+export const TagIcon = ({ size }: { size?: number }) => (
+  <Svg size={size}>
     <path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z" />
     <circle cx="8.5" cy="8.5" r="1.5" />
   </Svg>
@@ -116,8 +116,8 @@ export const MenuIcon = () => (
     <path d="M4 7h16M4 12h16M4 17h16" />
   </Svg>
 );
-export const ReceiptIcon = () => (
-  <Svg>
+export const ReceiptIcon = ({ size }: { size?: number }) => (
+  <Svg size={size}>
     <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
     <path d="M9 8h6M9 12h6" />
   </Svg>
@@ -175,10 +175,44 @@ export const GiftIcon = ({ size }: { size?: number }) => (
     <path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5" />
   </Svg>
 );
+export const SearchIcon = ({ size }: { size?: number }) => (
+  <Svg size={size}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M16 16l4.5 4.5" />
+  </Svg>
+);
+export const PlusIcon = ({ size }: { size?: number }) => (
+  <Svg size={size}>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+export const MinusIcon = ({ size }: { size?: number }) => (
+  <Svg size={size}>
+    <path d="M5 12h14" />
+  </Svg>
+);
+export const TableIcon = ({ size }: { size?: number }) => (
+  <Svg size={size}>
+    <path d="M3 8h18M6 8l-1.5 11M18 8l1.5 11M5.2 13.5h13.6" />
+  </Svg>
+);
+export const WalletIcon = ({ size }: { size?: number }) => (
+  <Svg size={size}>
+    <path d="M4 7.5V18a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5.5a1.5 1.5 0 0 1 0-4H17v4" />
+    <path d="M16 13.5v.1" />
+  </Svg>
+);
 /** Neutral stand-in until a real photo is added. */
 export const KulhadIcon = () => (
   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
     <path d="M5 8h14l-1.6 10.5a2 2 0 0 1-2 1.7H8.6a2 2 0 0 1-2-1.7z" strokeLinejoin="round" />
     <path d="M4 8h16" strokeLinecap="round" />
   </svg>
+);
+
+/** While a screen loads: the same picture as index.html. Late when coming from another screen, so a quick load shows nothing. */
+export const Splash = () => (
+  <div className={history.state?.from ? 'splash late' : 'splash'}>
+    <img src="/icon.svg" width="72" height="72" alt="Loading" />
+  </div>
 );

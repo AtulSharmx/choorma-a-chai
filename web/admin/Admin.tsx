@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { to12h } from '../../server/time.ts';
 import { api } from '../api.ts';
 import type { Status } from '../customer/cart.ts';
@@ -28,6 +28,7 @@ import { Offers } from './Offers.tsx';
 import { OrderHistory } from './OrderHistory.tsx';
 import { Reports } from './Reports.tsx';
 import { QrSheet, Settings } from './Settings.tsx';
+import { Loading } from './ui.tsx';
 import './admin.css';
 
 // In code the roles stay 'owner' / 'counter'; people see Admin / Staff.
@@ -37,15 +38,42 @@ type Me = { setupNeeded: boolean; role: Role | null; payments?: { configured: bo
 
 const OWNER_IDLE_MS = 15 * 60_000;
 
+/** Logging out works without internet too: the login screen comes at once, and the server hears about it when it can. */
+const tellServer = () =>
+  load('logoutPending', false) ? api('/auth/logout', {}).then(() => save('logoutPending', false)) : Promise.resolve();
+
 export function Admin() {
   const [me, setMe] = useState<Me | null>(null);
+  const [error, setError] = useState('');
   const [created, setCreated] = useState(false);
-  const refresh = () => api<Me>('/auth/me').then(setMe);
+  const refresh = () =>
+    tellServer()
+      .then(() => api<Me>('/auth/me'))
+      .then(
+        (m) => {
+          setError('');
+          setMe(m);
+        },
+        (e) => setError(e.message),
+      );
+  const unknown = !me;
   useEffect(() => {
     refresh();
-  }, []);
+    addEventListener('online', refresh);
+    const again = unknown ? setInterval(refresh, 5000) : 0; // the server may still be starting
+    return () => {
+      removeEventListener('online', refresh);
+      clearInterval(again);
+    };
+  }, [unknown]);
+  const showLogin = () => setMe((m) => m && { ...m, role: null });
 
-  if (!me) return null;
+  if (!me)
+    return error ? (
+      <main className="admin-main admin-body">
+        <Loading error={error} retry={refresh} />
+      </main>
+    ) : null;
   if (me.setupNeeded)
     return (
       <Setup
@@ -55,9 +83,29 @@ export function Admin() {
         }}
       />
     );
-  if (!me.role) return <Login onDone={refresh} created={created} />;
+  if (!me.role)
+    return (
+      <Login
+        onDone={() => {
+          save('logoutPending', false); // that was the login before this one
+          refresh();
+        }}
+        created={created}
+      />
+    );
   if (me.role === 'owner' && location.pathname === '/admin/qr') return <QrSheet />; // printable, no sidebar
-  return <Shell role={me.role} onLogout={refresh} testMode={!!me.payments?.testMode} />;
+  return (
+    <Shell
+      role={me.role}
+      testMode={!!me.payments?.testMode}
+      onSessionEnded={showLogin}
+      onLogout={() => {
+        save('logoutPending', true);
+        showLogin();
+        tellServer().catch(() => {}); // offline: refresh() tries again when the internet is back
+      }}
+    />
+  );
 }
 
 /** Submits a form as JSON and shows the server's error message, if any. */
@@ -198,7 +246,15 @@ function Setup({ onDone }: { onDone: () => void }) {
                 It is in the terminal where you ran <code>npm run dev</code>: the 8 letters and numbers after “setup code”. A new
                 one appears each time the app restarts.
               </p>
-              <input id="code" name="code" className="code-input" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+              <input
+                id="code"
+                name="code"
+                className="code-input"
+                required
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
             </div>
           </li>
           <li>
@@ -294,36 +350,54 @@ const Checks = ({ items }: { items: [boolean, string][] }) => (
   </ul>
 );
 
-function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void; testMode: boolean }) {
+type ShellProps = { role: Role; testMode: boolean; onLogout: () => void; onSessionEnded: () => void };
+
+function Shell({ role, testMode, onLogout, onSessionEnded }: ShellProps) {
   const { collapsed, setCollapsed, rootRef, navProps } = useSidebar();
   const [newCount, setNewCount] = useState(0);
   const path = usePath();
   // Staff sees only Live Orders and the Menu's sold-out switches; the server checks the role too.
   const items = NAV.filter((p) => role === 'owner' || !p.ownerOnly);
   const page = items.find((p) => p.path === path && p.render);
-  const logout = () => api('/auth/logout', {}).finally(onLogout);
+  // A question still open on Live Orders ("Cancel order?") would block the next screen unseen: leaving it means no.
+  const board = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    addEventListener('session-ended', onLogout);
-    return () => removeEventListener('session-ended', onLogout);
+    if (page) board.current?.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+  }, [page]);
+  useEffect(() => {
+    addEventListener('session-ended', onSessionEnded);
+    return () => removeEventListener('session-ended', onSessionEnded);
   }, []);
 
-  // Admin: log out after 15 minutes without touching the screen. The server enforces it too;
+  // Admin: log out after 15 minutes without touching the dashboard, in any of its tabs. The server enforces it too;
   // a ping while the admin is active keeps the server session alive.
   useEffect(() => {
     if (role !== 'owner') return;
     let timer = 0;
     let lastPing = Date.now();
+    let noted = 0;
+    const check = () => {
+      const left = OWNER_IDLE_MS - (Date.now() - Math.max(noted, load('adminActiveAt', 0)));
+      if (left <= 0) return onLogout();
+      timer = window.setTimeout(check, left);
+    };
     const activity = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(logout, OWNER_IDLE_MS);
-      if (Date.now() - lastPing > 60_000) {
-        lastPing = Date.now();
-        api<Me>('/auth/me').then((me) => me.role || onLogout());
+      const now = Date.now();
+      if (now - noted < 1000) return;
+      noted = now;
+      save('adminActiveAt', now);
+      if (now - lastPing > 60_000) {
+        lastPing = now;
+        api<Me>('/auth/me').then(
+          (me) => me.role || onSessionEnded(),
+          () => {},
+        );
       }
     };
     const events = ['pointerdown', 'pointermove', 'keydown', 'scroll'];
     events.forEach((e) => addEventListener(e, activity, { passive: true }));
     activity();
+    check();
     return () => {
       clearTimeout(timer);
       events.forEach((e) => removeEventListener(e, activity));
@@ -334,7 +408,7 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
     <div ref={rootRef} className={collapsed ? 'admin collapsed' : 'admin'}>
       <nav className="sidebar" aria-label="Dashboard sections" {...navProps}>
         <div className="side-brand">
-          <img src="/icon.svg" alt="" width="36" height="36" />
+          <img src="/icon.svg" alt="" width="32" height="32" />
           <span className="side-label">
             <b>Choorma à Chai</b>
             <small>Dashboard</small>
@@ -380,7 +454,7 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
             <b>{ROLE_NAME[role]}</b>
             <small>{role === 'owner' ? 'Logs out when idle' : 'Counter laptop'}</small>
           </span>
-          <button className="side-toggle" aria-label="Log out" title="Log out" onClick={logout}>
+          <button className="side-toggle" aria-label="Log out" title="Log out" onClick={onLogout}>
             <LogoutIcon />
           </button>
         </div>
@@ -389,8 +463,8 @@ function Shell({ role, onLogout, testMode }: { role: Role; onLogout: () => void;
       <div className="admin-main">
         {testMode && <p className="test-bar">Test mode — no real payments.</p>}
         {/* Live Orders stays mounted on other screens so new-order sounds keep working. */}
-        <div hidden={!!page}>
-          <LiveOrders onNewCount={setNewCount} onLoggedOut={onLogout} />
+        <div hidden={!!page} ref={board}>
+          <LiveOrders onNewCount={setNewCount} onLoggedOut={onSessionEnded} />
         </div>
         {page?.render?.(role)}
       </div>
@@ -409,11 +483,59 @@ const NAV: {
   render?: (role: Role) => ReactNode;
 }[] = [
   { path: '/admin', label: 'Live Orders', icon: <ReceiptIcon />, group: 'Service' },
-  { path: '/admin/history', label: 'Order History', icon: <HistoryIcon />, group: 'Service', ownerOnly: true, render: () => <OrderHistory /> },
-  { path: '/admin/menu', label: 'Menu', icon: <BookIcon />, group: 'Manage', render: (role) => <MenuManager owner={role === 'owner'} /> },
-  { path: '/admin/offers', label: 'Offers & Coupons', icon: <TagIcon />, group: 'Manage', ownerOnly: true, render: () => <Offers /> },
-  { path: '/admin/customers', label: 'Customers', icon: <UsersIcon />, group: 'Manage', ownerOnly: true, render: () => <Customers /> },
-  { path: '/admin/notifications', label: 'Notifications', icon: <BellIcon />, group: 'Manage', ownerOnly: true, render: () => <Notifications /> },
-  { path: '/admin/reports', label: 'Reports', icon: <ChartIcon />, group: 'Business', ownerOnly: true, render: () => <Reports /> },
-  { path: '/admin/settings', label: 'Settings', icon: <GearIcon />, group: 'Business', ownerOnly: true, render: () => <Settings /> },
+  {
+    path: '/admin/history',
+    label: 'Order History',
+    icon: <HistoryIcon />,
+    group: 'Service',
+    ownerOnly: true,
+    render: () => <OrderHistory />,
+  },
+  {
+    path: '/admin/menu',
+    label: 'Menu',
+    icon: <BookIcon />,
+    group: 'Manage',
+    render: (role) => <MenuManager owner={role === 'owner'} />,
+  },
+  {
+    path: '/admin/offers',
+    label: 'Offers & Coupons',
+    icon: <TagIcon />,
+    group: 'Manage',
+    ownerOnly: true,
+    render: () => <Offers />,
+  },
+  {
+    path: '/admin/customers',
+    label: 'Customers',
+    icon: <UsersIcon />,
+    group: 'Manage',
+    ownerOnly: true,
+    render: () => <Customers />,
+  },
+  {
+    path: '/admin/notifications',
+    label: 'Notifications',
+    icon: <BellIcon />,
+    group: 'Manage',
+    ownerOnly: true,
+    render: () => <Notifications />,
+  },
+  {
+    path: '/admin/reports',
+    label: 'Reports',
+    icon: <ChartIcon />,
+    group: 'Business',
+    ownerOnly: true,
+    render: () => <Reports />,
+  },
+  {
+    path: '/admin/settings',
+    label: 'Settings',
+    icon: <GearIcon />,
+    group: 'Business',
+    ownerOnly: true,
+    render: () => <Settings />,
+  },
 ];

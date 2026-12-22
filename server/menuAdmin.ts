@@ -137,7 +137,7 @@ export function menuAdminRouter(db: DB, uploadsDir: string) {
         return void res.status(400).json({ error: 'Choose a JPG, PNG or WebP photo.' });
       let webp: Buffer;
       try {
-        webp = await sharp(req.body, { limitInputPixels: 50_000_000 })
+        webp = await sharp(req.body, { limitInputPixels: 200_000_000 })
           .rotate()
           .resize(480, 480, { fit: 'cover' })
           .webp({ quality: 72 })

@@ -10,10 +10,11 @@ This describes the UI only (what people see and tap), not the code. It is the ta
 
 ## Shared look and feel
 
-- **Colours:** deep chai brown `#2A1E17` (text, sidebar, main buttons), light grey page `#F5F5F3`, white cards. Turmeric `#E5A21A` only for new orders and alerts, steel blue `#4A6FA5` = preparing, leaf green `#2F8F5B` = ready / success. Logo green `#123A24` with gold `#E5B94E` only for branding: the login panel and the Kulhad Club card.
-- **Fonts:** Hind for all text. Barlow Condensed (tall, narrow) only for big numbers: tokens, totals, today's numbers.
-- A status is always shown as colour + words + icon, never colour alone. Minimum 14 px text and 44 px tap targets. Calm, no decoration. The only "show" moments are the Kulhad Club card, the "+1 Kulhad earned!" popup and the gold ticket.
-- **Motion (customer side):** small and smooth — things slide up a little as they arrive, the "Add" pill bounces once, the token number lands softly, taps feel pressed. **One light haptic tap** when an order is placed (and the vibration of the ready alarm). Nothing moves when the phone has animations turned off.
+- **Colours:** deep chai brown `#2A1E17` (text, sidebar, main buttons), light grey page `#F5F5F3`, white surfaces with thin lines between them instead of boxes and shadows. Turmeric `#E5A21A` only for new orders and alerts, steel blue `#4A6FA5` = preparing, leaf green `#2F8F5B` = ready / success. Logo green `#123A24` next to the logo (menu header, login panel, website) and for the Kulhad Club, with gold `#E5B94E`. The report chart is kulhad clay `#A4582A`, because blue, green and turmeric already mean an order's status.
+- **Fonts:** Hind for all text, in three weights. Barlow Condensed (tall, narrow) only for big numbers: tokens, totals, today's numbers.
+- A status is always shown as colour + words + icon, never colour alone. Minimum 14 px text and 44 px tap targets on a phone. The only "show" moments are the Kulhad Club card, the "+1 Kulhad earned!" popup and the gold ticket.
+- **Motion:** short (under 0.3 seconds) and only when it explains something: sheets and dialogs slide or fade in and leave the same way, the "Add" button bounces once, an order slip glides to its next column. **One light haptic tap** when an order is placed (and the vibration of the ready alarm). Nothing moves when the device has animations turned off.
+- **Questions and messages** use the app's own dialogs and messages, never the browser's grey boxes.
 
 ---
 
@@ -25,73 +26,80 @@ No sign-up and no password. The customer types a name and phone only at checkout
 
 - **One QR code per table.** Each printed card says: logo, **"Table 3"**, "Scan to order", the QR, the web address, and "Every Kulhad Starts A Conversation". It opens `/menu?table=3`.
 - Scanning opens the **menu straight away**, past the website. The phone remembers the table while that browser tab stays open.
-- The menu can also be opened without a table: from the website, or a link shared on Instagram or WhatsApp. Then the checkout asks for the table.
+- The menu can also be opened without a table: from the website, or a link shared on Instagram or WhatsApp. Then it can be read but not ordered from.
 
 ### Menu screen (top to bottom)
 
-1. **Sticky header:**
-   - Small round cafe icon, then "Choorma à Chai" with a pill under it: green dot **"Open · orders till 1:45 AM"**, or red **"Closed"**. Under that, a brown **"Table 3"** pill when the table is known.
-   - On the right, a round **profile button**. After the first order it shows the first letter of the customer's name in white on brown (like Google's account circle); before that, a person icon. It gets a small gold gift badge when a free chai is waiting.
-   - Next to it, a dark green **kulhad chip "3/7"** that shows Kulhad Club progress (only after the first served order). It opens My account.
-2. **Search box:** "Search chai, coffee, maggie…".
-3. **Category chips** in a row that scrolls sideways and sticks under the header: Choorma Special, Chai, Hot Coffee, Cold Coffee, Mojito, Shakes, Burger, Sandwich, Fries, Pasta, Wraps, Maggie. Tapping one scrolls to that section.
-4. **Strips** (slim, only when they apply):
-   - Red, when closed: **"We're closed — ordering opens at 8:00 AM"**. The menu stays visible but every Add button is greyed out.
-   - Dark green with a gold gift, when the free chai is ready: **"Your FREE Large Chai is ready — Add it to this order, or get it on its own"** with a gold **Add free** button.
-   - White with a brown left edge: the owner's offer text, for example "This week: 10% off with code CHAI10".
-5. **Choorma Special:** two bigger cards side by side (photo, name, price, an "Add" pill).
-6. **All other items:** compact rows with a small square photo on the left, the name, and the price ("₹59", or "₹20 – ₹40" for chai sizes). On the right is a pill: **Add**, or dark **"1 added"** (it bounces once when the count changes), or "Sold out". Every item has a real-looking photo matched to its name (free Unsplash photos, e.g. chai being poured into kulhads for Elaichi Chai, a milky tea with ginger for Adrak Chai, an Oreo shake with cookies on top). Only the two Choorma items show a neutral kulhad placeholder until the owner adds real photos.
-7. Small line at the bottom: "Photos are for reference only.", then quiet links: About the cafe (the website), Contact, Terms, Privacy, Refunds.
-8. **Bottom of the screen (thumb reach):**
-   - **Order tracker card** (only while an order is live): a white rounded card with a soft shadow. On the left a round status icon (clock, flame, tick), in the middle **"Order #22"** and "Being prepared" (or "Received · starting soon"), and on the right a dark **"Track ›"** pill. When the order is ready the whole card turns turmeric: **"Coming to your table"**. It slides up when it appears, updates live, and opens the order screen.
-   - **"View cart" bar** below it once something is added: **"View cart · 2 items … ₹60"**.
+1. **Green header (logo green, sticky):**
+   - The kulhad icon, "Choorma à Chai", and under it a green dot **"Open · orders till 1:45 AM"** or a red dot **"Closed"**.
+   - On the right, a round cream **profile button**. After the first order it shows the first letter of the customer's name; before that, a person icon. It gets a small gold gift badge when a free chai is waiting.
+   - Next to it, a gold **kulhad count "3/7"** (only after the first served order). It opens My account.
+2. **On the same green, one line that says where the order goes:** **"Table 3 · We'll bring your order here."** Without a table: "To order, scan the QR code on your table." When closed: "We're closed — ordering opens at 8:00 AM", and every Add button is greyed out.
+3. **When the free chai is ready,** a gold strip: **"Your FREE Large Chai is ready. With this order, or on its own."** with **Add free**.
+4. **Search box:** "Search chai, coffee, maggie…". Searching hides the tabs and shows only what matches; if nothing does, it says so and offers "See the whole menu".
+5. **Category tabs** that scroll sideways and stick under the header: Choorma Special, Chai, Hot Coffee… The tab of the section on screen is underlined and stays in view. Tapping one scrolls to that section.
+6. **Offer line** (slim, with a tag icon) when the owner has set one.
+7. **Choorma Special:** two bigger photo cards side by side.
+8. **All other items:** rows with a small square photo, the name and the price ("₹59", or "₹20 – ₹40" for chai sizes). On the right: **Add**, dark **"1 added"**, or "Sold out".
+9. Small line at the bottom: "Photos are for reference only.", then quiet links: About the cafe (the website), Contact, Terms, Privacy, Refunds.
+10. **Bottom of the screen (thumb reach):**
+    - **Order tracker** (only while an order is live): a round status icon, **"Order #22"**, "Being prepared", and a dark **"Track ›"** button. When the order is ready it turns turmeric: **"Coming to your table"**. It updates live and opens the order screen.
+    - **"View cart · 2 items … ₹80 ›"** below it once something is added.
+
+While the menu loads, the page already has its shape (grey rows), so nothing jumps.
+
+Prices, sold-out items and open/closed stay up to date by themselves while the menu or the checkout is open. The cart is shared between two tabs of the same phone.
 
 ### Item sheet (slides up from the bottom when an item is tapped)
 
-- Title and a close ✕, with the photo for non-chai items.
-- **Chai only:** a size picker with three cards: **Small ₹20 / Medium ₹30 / Large ₹40**.
-- **Quantity:** a stepper ( − 1 + ).
-- A big dark button **"Add to cart ₹30"**. The sheet slides up from the bottom.
+- The photo across the top with a round ✕, then the name (and the price for one-size items).
+- **Chai only:** a size picker with three buttons: **Small ₹20 / Medium ₹30 / Large ₹40** (Medium is chosen first).
+- At the bottom, a − 1 + stepper next to a big dark button **"Add ₹30"**.
+- It closes with ✕, a tap outside, or the phone's Back button. If ordering isn't possible, the button's place says why.
+- At most 20 of one item and 30 different items per order; the sheet says so when the limit is reached.
 
 ### Checkout ("‹ Your order") — one long screen, top to bottom
 
 **a) Items**
-- Each line shows the name with its size ("Elaichi Chai (Medium)"), the price, and a − / + stepper. Going to 0 removes the line.
-- If the free chai was added, it shows as its own line: "Elaichi Chai (Large) ~~₹40~~ FREE" with a gold "Kulhad Club" tag.
-- **"+ Add more items"** goes back to the menu.
+- Each line shows the name, its size and price under it ("Medium, ₹30"), a − / + stepper and the line's total. Going to 0 removes the line.
+- If the free chai was added, it shows as its own line: "Elaichi Chai · Large, from Kulhad Club · ~~₹40~~ FREE".
+- **"+ Add more items"** goes back to the menu. The name, number, note and offer are still there when the customer comes back.
 
 **b) The table**
-- From a table QR: one line, **"Table 3"**. The table can't be changed by hand; scanning another table's QR switches it.
+- From a table QR: one line, **"Table 3 · We'll bring your order here."** The table can't be changed by hand; scanning another table's QR switches it.
 - Without a table: one line, **"To order, scan the QR code on your table."**
 
-**c) "Your details"**
+**c) Your details**
 - Your name.
-- Mobile number (opens the number keypad; letters can't be typed). Both are remembered.
-- An outlined **"+ Add a note for the kitchen"** button that opens a small text box ("e.g. less sugar, extra hot").
+- Mobile number (opens the number keypad; letters can't be typed; +91 and spaces are fine). Both are remembered.
+- **"+ Add a note for the kitchen"** opens a small text box ("e.g. less sugar, extra hot").
 
 **d) "Offers"** — only one offer per order:
-- **Kulhad Club card** (gold border, when the free chai is ready): "FREE Large Elaichi Chai from Kulhad Club, ~~₹40~~ ₹0" with **Add free**. After adding: "✓ Added to this order" and Remove. There is no flavour to choose.
-- **Birthday card** (in the birthday week): "Birthday week: ₹50 off on ₹149 or more" with Apply.
-- An outlined **"Have a coupon code? ›"** button. It opens a code box and Apply.
+- **Kulhad Club** (gold, when the free chai is ready): "FREE Large Elaichi Chai. From Kulhad Club. Your card is complete." with **Add free**. After adding: "✓ Added to this order" and Remove. There is no flavour to choose.
+- **Birthday** (in the birthday week): "₹50 off, it's your birthday week. On orders of ₹149 or more" with Apply.
+- **"Have a coupon code?"** opens a code box and Apply.
   - Success: "✓ CHAI10 applied — ₹12 off" with Remove.
   - Failure: one red line, for example "This coupon needs an order of ₹100 or more." or "This coupon code is not valid."
-- If the cart changes so that the offer no longer fits, it is taken off with "Offer removed: …".
+- If the cart changes so that the offer no longer fits, it is taken off with "Offer removed: …". Losing the internet for a moment doesn't remove it.
 
 **e) "Bill"** — Items ₹140; the free chai line "FREE"; Discount −₹12; then **Total** in large numbers.
 
 **f) "Choose payment method"** (always last):
-- Two radio cards: **Pay at counter** "Cash or UPI, when you leave", and **Pay with UPI** "Google Pay, PhonePe, Paytm…".
+- Two choices: **Pay at counter** "Cash or UPI, when you leave", and **Pay with UPI** "Google Pay, PhonePe, Paytm…".
 - Without Razorpay keys, the UPI card is greyed out with "Not available right now".
 - For a free-chai-only order: "Nothing to pay. This one is on us."
 
 **g) Sticky bottom button.**
 - The label is **"Place order · ₹150"**, **"Pay ₹150 with UPI"** or **"Get my free chai"**.
-- While something is missing, the button is greyed out and one bold line above it says what to fix, in this order: Your cart is empty → We're closed… → Scan the QR code on your table → Remove the sold-out item → Add your name → Add your phone number → Check your phone number (10 digits) → Checking your offer… → Getting UPI ready….
+- While something is missing, the button is greyed out and one bold line above it says what to fix, in this order: Your cart is empty → We're closed… → Scan the QR code on your table → Remove the sold-out item → Add your name → Add your phone number → Check your phone number (10 digits) → Checking your offer… → Getting UPI ready…. If UPI can't load, the line says so with **Try again**, and paying at the counter still works.
+- If a price changed or something sold out in the meantime, the order is not placed: the checkout shows the new price or the sold-out item first.
+- A double tap or a lost answer never makes two orders.
 
 **Paying with UPI:**
 - The Razorpay payment sheet is prepared while the form is being filled, so the final tap opens it instantly, with no "pop-up blocked".
 - The sheet shows the cafe name and amount (and a "Test Mode" ribbon while testing), and lets the customer pay with a UPI app.
 - The order reaches the counter only after the payment succeeds.
+- If the internet drops right after paying, the checkout says "Payment received. Confirming…" and confirms by itself. If it still can't, it keeps a **Confirm my order** button, also after the page is closed and opened again.
 - If the sheet is closed, the checkout shows: "Payment not finished, so the order was not placed. Tap the button to try again."
 
 ### Order screen (after placing) — the token screen on the phone
@@ -100,10 +108,10 @@ No sign-up and no password. The customer types a name and phone only at checkout
 - **One sentence for the current stage:**
   - "We have your order. The kitchen will start it shortly."
   - "Your order is being prepared."
-  - Turmeric box: **"Ready! Coming to your table."**
+  - **"Ready! Coming to your table."**
   - "Served. Enjoy!"
   - Red: "This order was cancelled."
-- **Progress steps:** round icons with labels: Received → Preparing → Served. While the order is ready, the last step reads "Coming to your table". Done steps get a brown tick; the current one is coloured (turmeric, then blue, then green).
+- **Progress steps:** round icons with labels: Received → Preparing → Served. While the order is ready, the last step reads "Coming to your table". Done steps get a brown tick; the current one is outlined in its colour.
 - **"🔔 Notify me when it's ready"** (one outlined button, only on browsers that support push). After tapping: "✓ We'll send you a notification".
 - "Turn on the sound for the ready alert" (only if the browser blocked sound).
 - **"+1 Kulhad earned!" popup.** When the order is served and earns a kulhad (₹49 or more, one a day), a dark green popup appears over the screen:
@@ -113,12 +121,13 @@ No sign-up and no password. The customer types a name and phone only at checkout
   - On the 7th kulhad it says **"Your FREE Large Chai is ready!"** with a gift, and the button is **"See my free chai"**.
   - "See my card" opens My account, where the new kulhad stamps into the card.
 - On the 2nd or 3rd order: a small skippable card **"When's your birthday? A gift that week."** with Day and Month pickers, Save and Skip.
-- **Bill card "Asha's order":**
-  - The lines, any coupon or birthday line, and the note.
-  - The bottom line is "Pay at counter (cash or UPI, when you leave) ₹150", "Paid at counter ₹150" once served, "Paid ✓ online ₹150", or "Nothing to pay (Kulhad Club) ₹0".
+- **"Asha's order":**
+  - The lines, any coupon or birthday line, the **Total**, and the note.
+  - Under the total: "Pay at counter: cash or UPI, when you leave", "✓ Paid at counter" once served, "✓ Paid online", or "✓ Nothing to pay (Kulhad Club)".
 - There is no cancel button: the customer asks the staff.
 - Bottom: two buttons, **"Order something else"** (dark) and **"📞 Call cafe"** (outlined; opens the dialer).
-- **Ready alarm:** if this screen is open when the order becomes Ready, a **full-screen green message** appears: ✓, **"#22 is ready — it's coming to Table 3."**, OK. It comes with 3 dings and a vibration.
+- **Ready alarm:** if this screen is open when the order becomes Ready, a **full-screen green message** appears: ✓, **"#22 is ready — it's coming to Table 3."**, OK. It comes with 3 dings and a vibration, and closes by itself once the order is served.
+- **Without internet** the screen says "Your order is safe" and opens by itself when the internet is back.
 
 ### Kulhad Club (the loyalty card) — the one eye-catching piece
 
@@ -138,7 +147,7 @@ No sign-up and no password. The customer types a name and phone only at checkout
 
 - "‹ My account".
 - The first time, a box "Your mobile number" with a Continue button.
-- After that, a **profile card** at the top: a big brown circle with the name's first letter, the **name** (as typed in the last order) in bold, the phone number under it, and a Change button.
+- After that, at the top: a big brown circle with the name's first letter, the **name** (as typed in the last order) in bold, the phone number under it, and a Change button.
 - The **Kulhad Club card or ticket**.
 - No birthday here (the birthday is asked only on the order screen).
 - **Past orders:** rows like "#4 · 20 Nov, Table 2 · Served · ₹60 ›". Each opens its order screen.
@@ -169,7 +178,7 @@ The screen is split in two.
 **Right half (light grey):**
 - **"Log in to the dashboard"**, with "Choose who is using this laptop, then enter that password."
 - **Two role cards**, stacked; the chosen one gets a dark border and a tick:
-  - **Staff** (receipt icon): "Live orders, payments and sold-out items. Stays logged in all day."
+  - **Staff** (receipt icon): "Live orders and sold-out items. Stays logged in all day."
   - **Admin** (shield icon): "Everything, plus prices, reports and settings. Logs out after 15 min idle."
 - A password field labelled "Staff password" or "Admin password", with an **eye button** to show or hide it and a **"Caps Lock is on"** warning.
 - A big dark button **"Log in as Staff"** or **"Log in as Admin"**.
@@ -184,7 +193,7 @@ The screen is split in two.
 - **Three numbered steps:**
   1. **Setup code** — 8 letters and numbers shown in the terminal, typed in a big spaced-out box.
   2. **Admin password** — "For the owner: menu prices, reports, customers and settings."
-  3. **Staff password** — "For the counter laptop: live orders, payments and sold-out items."
+  3. **Staff password** — "For the counter laptop: live orders and sold-out items."
 - Live checks under the passwords: "○ At least 8 characters" turning into green "✓"; "✓ Different from the admin password".
 - One eye button shows both passwords. The button is **"Create logins"**.
 - Afterwards the login screen shows a green note: "Both logins are ready. Log in with one of them."
@@ -196,52 +205,50 @@ The screen is split in two.
   - **Service:** Live Orders (with a turmeric badge counting new orders), Order History.
   - **Manage:** Menu, Offers & Coupons, Customers, Notifications.
   - **Business:** Reports, Settings.
-  - The active item is lighter, with a white bar on its left edge.
+  - The active item is lighter.
   - Bottom: a round avatar with "A" or "S", the role name ("Admin · Logs out when idle" or "Staff · Counter laptop"), and a log-out icon.
 - **Staff sees only** Live Orders and Menu (sold-out switches only, no prices).
 - A **yellow bar at the very top** while Razorpay test keys are in use: "Test mode — no real payments."
-- **Every screen** opens with a white header bar: the title on the left, that screen's controls on the right. The content sits in white cards with thin borders.
+- **Every screen** opens with a white header bar: the title on the left, that screen's controls on the right. The content sits on white sheets with thin borders.
+- **"Saved", or why not,** shows in the bottom right corner, in view wherever the page is scrolled to. An error stays until it is closed.
+- **Before anything is deleted or cancelled** a small dialog asks, with the exact action on the button ("Cancel order" / "Keep order").
+- If a screen can't load, it says so with **Try again**.
 
 ### Live Orders (the main screen)
 
 **Header:**
-- "Live Orders" with the date under it ("Friday, 30 October") on the left.
+- "Live Orders" with the date next to it ("Tuesday, 22 December").
 - On the right, the switch that changes the shop, with the state in words: **Accepting orders** (or red **Not accepting orders**).
-- Next to them a **This laptop** button. It opens a small menu with Sound, Auto-print and a 🖨 **Test print** button. If Sound or Auto-print is off, the button turns turmeric and says so ("Sound off").
+- Next to it a **This laptop** button. It opens a small menu with Sound, Auto-print and a **Test print** button. If Sound or Auto-print is off, the button turns turmeric and says so ("Sound off").
 
-**Red or turmeric banners** when needed:
-- "Not accepting orders. Customers still see the menu…"
-- "The browser blocked the order sound. Click here to turn it on."
-- "Connection problem — trying again…"
-
-**"Today" strip:** one white strip split into boxes with big numbers:
+**The day's numbers,** one line under the header:
 - **Orders today**
 - **Waiting or preparing**
 - **Longest wait** (turns red with a warning icon at 10 minutes or more)
 - **To collect (unpaid)** in ₹
 - **Sales today** in ₹ — Admin only
 
-**The board** has three columns. Each starts with a dark "rail" with a coloured top edge, an icon, a title and a count:
-- **New** (turmeric)
-- **Preparing** (blue)
-- **Ready** (green)
-- An empty column says "No orders".
+**Banners** when needed:
+- "Not accepting orders. Customers still see the menu…"
+- "The browser blocked the order sound. Click here to turn it on."
+- "No connection: new orders are not coming in. Trying again…"
 
-**Order slips** are styled as **paper kitchen chits** pinned to the rail: a little metal pin at the top and a torn zig-zag bottom edge. Each slip shows, top to bottom:
-- A big **"#12"** and a timer pill "⏱ 4 min", which goes **red at 10 minutes**.
-- A big **TABLE 3** tag (an old order without a table shows PICKUP or DELIVERY), plus a turmeric **NEW** tag until someone opens the slip.
-- **Unopened new orders** are cream with a turmeric outline, and a ding repeats every 30 seconds until someone clicks the slip.
-- **Items** between dashed lines, in large bold text: "Elaichi Chai M ×2". A reward line shows "Elaichi Chai L ×1 FREE".
-- "Note: less sugar", then the name and time ("Asha · 9:14 pm"), and the offer used in green ("Coupon CHAI10 −₹12" or "FREE Large Chai (Kulhad Club)").
-- **Payment box** — shows what the customer chose at checkout and whether it's paid. There is nothing to tap:
-  - Counter: "Pay at counter **₹150**", then a turmeric chip **"⏱ Not paid yet"** and "Customer pays at the counter."
-  - Paid online: a green box "Paid online by UPI **₹150**", a green chip **"✓ Paid"**, "Nothing to collect."
-  - Free chai only: "FREE from Kulhad Club ₹0", **"✓ Paid"**.
+**The board** has three columns, each under a dark brown rail with an icon, a title and a count: **New** (turmeric), **Preparing** (blue), **Ready** (green). The New rail also says "2 unopened"; clicking it jumps to the first one. An empty column says "No orders".
+
+**Order slips** are **paper kitchen chits** hanging from the rail, with a torn zig-zag bottom edge. Each slip shows, top to bottom:
+- A big **"#12"** and a dark **TABLE 3** tag (an old order without a table shows PICKUP or DELIVERY).
+- The customer's name, the time, a turmeric **New** tag until someone opens the slip, and the wait ("4 min"), which goes **red at 10 minutes**.
+- **Items** between dashed lines, in bold, with the quantity on the right: "Elaichi Chai M … ×2". A reward line shows "Elaichi Chai L FREE ×1".
+- The note on a grey strip ("Note: less sugar") and the offer used ("Coupon CHAI10 −₹12" or "FREE Large Chai (Kulhad Club)").
+- **How it is paid** — what the customer chose at checkout. There is nothing to tap:
+  - Counter: "Pay at counter **₹150**", then "**Not paid yet.** Customer pays at the counter."
+  - Paid online: "Paid online by UPI **₹150**", then "✓ **Paid.** Nothing to collect."
+  - Free chai only: "FREE from Kulhad Club **₹0**", "✓ **Paid.** Nothing to collect."
   - A counter order counts as paid once staff marks it **Served**.
-- **One big dark button for the next step only:** **Accept & print** (or **Accept** when auto-print is off) → **Mark ready** → **Served**.
-- **Two small links at the bottom:**
-  - **Reprint**.
-  - **Cancel order**. It asks for confirmation. Cancelling an online-paid order reminds staff to refund it in Razorpay.
+- **One big dark button for the next step only:** **Accept & print** (or **Accept** when auto-print is off) → **Mark ready** → **Served**. The slip glides to the next column at once; if the server can't save it, the slip goes back and a message says why.
+- **Two small links at the bottom:** **Reprint** and **Cancel order**. Cancelling an online-paid order reminds staff to refund it in Razorpay.
+
+**Unopened new orders** have a turmeric outline, and a ding repeats every 30 seconds until someone clicks the slip.
 
 **Printing (Epson 80 mm thermal, automatic on Accept):**
 - **Kitchen slip (KOT):**
@@ -255,36 +262,36 @@ The screen is split in two.
 ### Other dashboard screens (Admin)
 
 - **Order History:**
-  - A search card: business day (date), token number, or phone ("e.g. 43210").
-  - A table: Token, When (with "Table 3" under the time), Customer, Items (with any note), Total (with "Paid at counter / Paid online (UPI) / Free (Kulhad Club) / Not paid" and the offer used), Status (Served, Cancelled…), and a **Reprint** button.
+  - Search by business day (date), token number, or any part of a phone number. A token or phone search without a day looks through all days.
+  - A table: Token, When (with "Table 3" under the time), Customer, Items (with any note), Status, Total (with "Paid at counter / Paid online (UPI) / Not paid" and the offer used under it), and **Reprint**.
 - **Menu:**
-  - A search box ("Find an item…"), **Add category**, and one card per category with Rename and **Add item**.
+  - In the header: a search box ("Find an item"), **Add category** and **Add item**.
+  - One sheet per category with **Reorder**, **Rename** and **Delete**. Reorder shows up/down arrows for that category until "Done".
   - Item rows: a small photo, the name, prices, an **Available / Sold out** switch, and **Edit**.
-  - Items marked "to confirm" are highlighted in turmeric with a "To confirm" tag.
-  - Edit opens a dialog: category, name, food type (optional), short description (optional), one price or S/M/L prices, photo (**Add / Replace / Remove**), then Save, Cancel or Delete item.
+  - Items marked "to confirm" have a turmeric "To confirm" tag, and a line at the top counts them.
+  - Edit opens a dialog: category, name, food type (optional), short description (optional), one price or S/M/L prices, the "to confirm" tick, photo (**Add / Replace / Remove**), then Save, Cancel or Delete item.
   - **Staff** sees only the names with the Available / Sold out switches.
 - **Offers & Coupons:**
-  - **Offer banner:** a text box ("Shown as a slim strip at the top of the customer menu. Leave empty to hide it.") and **Save banner**.
-  - **Add a coupon:** code, flat ₹ or % off, minimum order, last day, active.
-  - **Coupons table:** Code, Offer, Min order, Last day, Status (an on/off switch), Used, Actions (Edit, Delete).
+  - **Offer banner:** one line of text and **Save banner**. Leave it empty to hide it.
+  - **Coupons:** Code, Offer, Min order, Last day, Used, Status (an on/off switch, or "Expired"), Edit, Delete.
+  - Next to it, the form **Add a coupon** / **Edit COUPON10**: code, ₹ off or % off, how much, minimum order, last day (optional), "Customers can use it now". A code that already exists is refused instead of being overwritten.
 - **Customers:**
-  - Search by phone ("e.g. 98765").
-  - One card per customer: name and phone, Visits (and the last visit date), **Kulhad Club 3/7 kulhads** (or "· FREE Large Chai ready"), and Birthday.
-  - Buttons: **Give FREE Large Chai** (with a confirm), Add / Change birthday, Remove birthday.
+  - Search by any part of the phone number (+91 and spaces are fine). Without a search, the latest 50 customers.
+  - A table: Customer (name and phone), Served visits, Last order, Kulhad Club (seven dots and "3/7"), Birthday (Add / Change / Remove). When the reward is ready: **Give FREE Large Chai** (it asks first).
 - **Notifications:**
   - "Send an offer or festival message", with how many phones it will reach.
-  - A text box ("e.g. Happy Diwali! Kesar Chai L for ₹40 today only.") with a **live preview** that looks like a phone notification (the cafe icon, "Choorma à Chai" and the text).
-  - **Send notification**, which asks "Send this to 23 phones?".
+  - A text box, and **"On their phone"**: a live preview of the notification.
+  - **Send**, which asks first ("Send this to 23 phones?").
 - **Reports:**
-  - A Today / This week / This month toggle, and a note "business days run 8 AM to 8 AM · served orders only".
-  - Number tiles: Sales, Orders, Average order, Discounts given, Cancelled.
-  - Bar charts:
-    - **How customers paid:** At the counter, Online (UPI).
-    - **Best sellers.**
-    - **Busiest hours**, from 8 AM to 7 AM.
-- **Settings** — one card each, each with its own Save:
+  - Today / This week / This month, with the dates in the header.
+  - One line of numbers: Sales, Orders, Average order, Discounts given, Cancelled. Served orders only.
+  - **Orders by hour:** a column chart from 8 AM. Pointing at a column (or moving to it with the keyboard) shows its number.
+  - **How customers paid:** at the counter, or online by UPI.
+  - **Best sellers:** a table with Item, Sold and Amount.
+
+- **Settings** — one sheet with a section for each, each with its own Save:
   - Cafe info: name, phone, address, latitude and longitude (the website's map links point there).
-  - Hours: opens, closes, last order, optional weekly off day.
+  - Hours: opens (8:00 AM or later, because the business day starts at 8), closes, last order, optional weekly off day. Times that would leave no time to order, take orders while closed, or run ordering past 8:00 AM are refused.
   - Birthday offer: ₹ off, minimum order.
   - **Tables:** how many tables have a QR code (1 to 50, default 2), **Save tables**, and "Open the printable QR codes ↗". That page shows the link Table 1's code opens, a **Print** button, and one card per table, each on its own page (logo, **"Table 3"**, "Scan to order", the QR and the address).
   - **Kulhad Club reward:** which chai is the free Large one (default Elaichi Chai).
@@ -316,8 +323,8 @@ A plain, fast page, phone first. Everything on it comes from Settings and the me
 **At a table**
 1. Scans the QR on table 3 → menu, with "Table 3" in the header.
 2. Adds items → "View cart".
-3. The checkout shows **Table 3** · Change. Types name and phone, sees the bill → **Place order · ₹150** (one light haptic tap).
-4. Phone shows **#12** with "Table 3"; back on the menu, the order tracker card sits at the bottom. On the laptop a new cream slip rings in the **New** column, with **TABLE 3** and "Pay at counter ₹150 · ⏱ Not paid yet".
+3. The checkout shows **Table 3**. Types name and phone, sees the bill → **Place order · ₹150** (one light haptic tap).
+4. Phone shows **#12** with "Table 3"; back on the menu, the order tracker card sits at the bottom. On the laptop a new slip with a turmeric outline rings in the **New** column, with **TABLE 3** and "Pay at counter ₹150. Not paid yet.".
 5. Staff taps **Accept & print** → the kitchen slip prints with TABLE 3 → the customer's steps move to Preparing.
 6. Staff taps **Mark ready**:
    - The customer's phone shows the full-screen green "#12 is ready — it's coming to Table 3." with dings (and a push).
@@ -330,4 +337,4 @@ A plain, fast page, phone first. Everything on it comes from Settings and the me
 **Free chai**
 - The 7th kulhad lands → the popup says "Your FREE Large Chai is ready!" (and a push) → My account shows the gold "FREE" ticket → the menu shows a gold strip and a profile badge.
 - **Add my free chai** → the checkout already has "Elaichi Chai (Large) ~~₹40~~ FREE" → **Get my free chai** (a ₹0 order), or the customer adds more items.
-- On the laptop the slip reads "Elaichi Chai L ×1 FREE" and "FREE from Kulhad Club ₹0 · ✓ Paid". The card starts again at 0.
+- On the laptop the slip reads "Elaichi Chai L FREE ×1" and "FREE from Kulhad Club ₹0. Paid.". The card starts again at 0.

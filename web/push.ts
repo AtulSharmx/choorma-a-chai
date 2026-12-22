@@ -1,7 +1,7 @@
 import { api } from './api.ts';
 
 // Web Push for "your order is ready". Needs HTTPS (or localhost). On iPhone it only works once the
-// site is added to the Home Screen; the in-page alarm and the token screen cover everyone else.
+// site is added to the Home Screen; the in-page alarm covers everyone else.
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 

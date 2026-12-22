@@ -10,17 +10,17 @@ import { confirmOnlinePayment, ordersRouter } from './orders.ts';
 import { ownerRouter } from './owner.ts';
 import { onlinePaymentOn, validWebhook } from './payments.ts';
 import { rewardChai } from './pricing.ts';
-import { securityHeaders } from './security.ts';
+import { securityHeaders, trustProxy } from './security.ts';
 import { getSettings, settingsRouter } from './settings.ts';
 import { siteRouter } from './site.ts';
-import { businessDay, orderingClosedReason } from './time.ts';
+import { businessDay, nextOpening, orderingClosedReason } from './time.ts';
 
 /** uploadsDir: menu photos the owner uploads (next to the database file). */
 export function createApp(db: DB, setupCode: string | null, uploadsDir: string) {
   const prod = process.env.NODE_ENV === 'production';
   const app = express();
   app.disable('x-powered-by');
-  if (prod) app.set('trust proxy', 1); // behind Render's proxy: real client IP for rate limits
+  if (prod) app.set('trust proxy', trustProxy()); // the customer's own address, for the rate limits
   app.use(securityHeaders(prod));
 
   // Razorpay webhook (optional; needs the public address). Before the JSON parser: the signature is over the raw body.
@@ -59,6 +59,7 @@ export function createApp(db: DB, setupCode: string | null, uploadsDir: string) 
     res.json({
       closedReason,
       closed,
+      opens: nextOpening(now, s),
       openTime: s.openTime,
       closeTime: s.closeTime,
       lastOrderTime: s.lastOrderTime,
@@ -88,7 +89,9 @@ export function createApp(db: DB, setupCode: string | null, uploadsDir: string) 
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
     const status = Number(err.status) || 500; // body parser sets 400 / 413
     if (status >= 500) console.error(err);
-    res.status(status).json({ error: status >= 500 ? 'Something went wrong. Please try again.' : 'Bad request.' });
+    const error =
+      status >= 500 ? 'Something went wrong. Please try again.' : status === 413 ? 'That file is too big. The limit is 12 MB.' : 'Bad request.';
+    res.status(status).json({ error });
   };
   app.use(onError);
   return app;

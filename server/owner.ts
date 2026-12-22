@@ -8,6 +8,9 @@ import { businessDay } from './time.ts';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86_400_000;
 
+/** The number without +91, 0, spaces or dashes in front or between (orders keep 10 digits). */
+const lastTen = (v: unknown) => String(v).replace(/\D/g, '').slice(-10);
+
 /** Order History, Customers and Reports: owner only. */
 export function ownerRouter(db: DB) {
   const r = Router();
@@ -17,8 +20,8 @@ export function ownerRouter(db: DB) {
   r.get('/history', owner, (req, res) => {
     const { day, token, phone } = req.query;
     const d = typeof day === 'string' && DAY.test(day) ? day : null;
-    const t = typeof token === 'string' && /^\d{1,5}$/.test(token) ? Number(token) : null;
-    const p = typeof phone === 'string' && /^\d{3,10}$/.test(phone) ? `%${phone}%` : null;
+    const t = token ? (/^\d{1,9}$/.test(String(token)) ? Number(token) : -1) : null; // not a token: finds nothing
+    const p = phone ? (/\d{3}/.test(String(phone)) ? `%${lastTen(phone)}%` : '-') : null;
     const orders = db
       .prepare(
         `SELECT id, token, business_day AS day, type, table_no AS "table", status, name, phone, note, total, discount,
@@ -33,7 +36,7 @@ export function ownerRouter(db: DB) {
 
   // ---------- Customers ----------
   r.get('/customers', owner, (req, res) => {
-    const q = typeof req.query.q === 'string' ? req.query.q.replace(/\D/g, '').slice(0, 10) : '';
+    const q = lastTen(req.query.q ?? '');
     const rows = db
       .prepare(
         `SELECT o.phone,

@@ -2,6 +2,8 @@
 // customer fills in the form, so the "Pay with UPI" tap opens Razorpay straight away — still inside the
 // tap. (Opening it after waiting on the network is what made Chrome say "Pop-up blocked".)
 
+import { normalizePhone } from '../server/phone.ts';
+
 export type PayStart = { keyId: string; orderId: string; amount: number; name: string };
 export type PaySuccess = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 
@@ -36,7 +38,7 @@ export function openCheckout(
     currency: 'INR',
     name: start.name,
     description: 'Your order',
-    prefill: { name: customer.name, contact: customer.phone },
+    prefill: { name: customer.name, contact: `+91${normalizePhone(customer.phone)}` },
     theme: { color: '#2A1E17' },
     // UPI only: no cards, net banking or wallets.
     config: {

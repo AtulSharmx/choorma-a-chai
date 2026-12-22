@@ -4,7 +4,9 @@ import type { DB } from './db.ts';
 import { getSettings, setSetting } from './settings.ts';
 
 const CODE = /^[A-Z0-9]{3,20}$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// A day that exists: '2026-02-31' has the right shape but would never match a business day.
+const realDate = (v: unknown) =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
 const isInt = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
 /** Offers & Coupons: owner only. */
@@ -41,7 +43,7 @@ export function offersRouter(db: DB) {
     if (b.kind !== 'flat' && b.kind !== 'percent') return bad('Choose ₹ off or % off.');
     if (!isInt(b.value, 1, b.kind === 'percent' ? 100 : 5000)) return bad('Enter how much off (a whole number).');
     if (!isInt(b.minOrder, 0, 100_000)) return bad('Enter the minimum order (0 for none).');
-    if (b.expiresOn !== null && !(typeof b.expiresOn === 'string' && DATE.test(b.expiresOn)))
+    if (b.expiresOn !== null && !realDate(b.expiresOn))
       return bad('Choose an expiry date, or leave it empty.');
     if (typeof b.active !== 'boolean') return bad('Bad active value.');
     db.prepare(

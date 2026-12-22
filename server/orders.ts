@@ -74,7 +74,8 @@ type NewOrder = {
   note: string;
   priced: ReturnType<typeof priceOrder>;
   discount: Discount | null;
-  device: string;
+  device: string | null; // null: being paid online from a browser whose card is for another number (see /pay)
+  requestId?: string; // made by the customer's browser, one per checkout
 };
 
 /** Saves the order with the next token of the current business day. Returns the token. */
@@ -83,21 +84,24 @@ function placeOrder(db: DB, o: NewOrder, paymentRef: string | null) {
   const day = businessDay(now);
   const addLine = db.prepare('INSERT INTO order_items (order_id, item_id, name, size, qty, unit_price) VALUES (?, ?, ?, ?, ?, ?)');
   return db.transaction(() => {
+    // The perk may be gone: a UPI payment was prepared with it, then it was spent on another order. The money is
+    // taken, so the order still goes through; the free chai was ₹0, so leaving it out changes nothing to pay.
+    if (!usePerk(db, o.phone, o.discount?.kind, day) && o.discount?.kind === 'free_chai')
+      o = { ...o, discount: null, priced: { ...o.priced, lines: o.priced.lines.filter((l) => l.unitPrice > 0) } };
     const { next } = db
       .prepare('SELECT COALESCE(MAX(token), 0) + 1 AS next FROM orders WHERE business_day = ?')
       .get(day) as { next: number };
     db.prepare(
       `INSERT INTO orders (id, token, business_day, type, table_no, name, phone, note, subtotal, discount, total, created_at,
-                           discount_kind, coupon_code, device, payment_method, paid_at, payment_ref)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                           discount_kind, coupon_code, device, payment_method, paid_at, payment_ref, request_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       o.id, next, day, o.type, o.table, o.name, o.phone, o.note,
       o.priced.subtotal, o.priced.discount, o.priced.total, now,
       o.discount?.kind ?? null, o.discount?.kind === 'coupon' ? o.discount.code : null, o.device,
-      paymentRef ? 'online' : null, paymentRef ? now : null, paymentRef,
+      paymentRef ? 'online' : null, paymentRef ? now : null, paymentRef, paymentRef ? null : (o.requestId ?? null),
     );
     for (const l of o.priced.lines) addLine.run(o.id, l.itemId, l.name, l.size, l.qty, l.unitPrice);
-    usePerk(db, o.phone, o.discount?.kind, day);
     return next;
   })();
 }
@@ -121,23 +125,48 @@ export function confirmOnlinePayment(db: DB, razorpayOrderId: string, paymentId:
   return { id: order.id, token };
 }
 
+/**
+ * The order belongs to the browser that placed it. Again on a second try: the first answer may have been lost, and the
+ * cookie with it. Call only for someone who has proved the order is theirs (its request key, or Razorpay's signature).
+ */
+function linkOrder(db: DB, req: Request, res: Response, id: string) {
+  const o = db.prepare('SELECT phone, device FROM orders WHERE id = ?').get(id) as { phone: string; device: string | null };
+  if (o.device && o.device === deviceOf(db, req)?.id) return;
+  db.prepare('UPDATE orders SET device = ? WHERE id = ?').run(linkDevice(db, req, res, o.phone), id);
+}
+
+const hasOrdered = (db: DB, device: string) => !!db.prepare('SELECT 1 FROM orders WHERE device = ?').get(device);
+
 export function ordersRouter(db: DB) {
   const r = Router();
-  const limit = rateLimit(20, 10 * 60_000); // generous: guests on the cafe Wi-Fi share one IP
+  const limit = rateLimit(40, 10 * 60_000); // generous: guests on the cafe Wi-Fi share one IP
   // Online payments are prepared while the customer fills in the checkout (so the UPI tap opens instantly),
   // which can happen a few times per order: their own, roomier limit.
   const payLimit = rateLimit(60, 10 * 60_000);
+  // Every + or − with an offer on asks for a new total. That must never use up the tries for placing the order.
+  const quoteLimit = rateLimit(300, 10 * 60_000);
 
   r.post('/', (req, res, next) => (req.body?.payment === 'online' ? payLimit : limit)(req, res, next), async (req, res) => {
     const b = req.body ?? {};
     const bad = (error: string) => void res.status(400).json({ error });
 
     const name = typeof b.name === 'string' ? b.name.trim() : '';
-    if (!name || name.length > 40) return bad('Please enter your name.');
+    if (!name) return bad('Please enter your name.');
+    if (name.length > 40) return bad('Please keep your name under 40 characters.');
     const phone = normalizePhone(b.phone);
     if (!phone) return bad('Please enter a valid 10-digit mobile number.');
     const note = text(b.note);
     if (note.length > 200) return bad('Please keep the note under 200 characters.');
+    // The phone lost our first answer and sent the order again: give the same answer, don't cook it twice.
+    // The key is long and random, so nobody can use it to look up someone else's order.
+    const requestId = b.requestId;
+    if (requestId !== undefined && !(typeof requestId === 'string' && /^[\w-]{20,64}$/.test(requestId))) return bad('Bad request.');
+    const already = requestId && db.prepare('SELECT id, token FROM orders WHERE request_id = ?').get(requestId);
+    if (already) {
+      linkOrder(db, req, res, (already as { id: string }).id);
+      return void res.status(201).json(already);
+    }
+
     const settings = getSettings(db);
     const table = b.table;
     if (!Number.isInteger(table) || table < 1 || table > settings.tableCount) return bad('Please scan the QR code on your table.');
@@ -159,6 +188,9 @@ export function ordersRouter(db: DB) {
       throw e;
     }
     const { priced, discount } = quote;
+    // What the phone shows is never used as the price, but the customer must agree to the price that is.
+    if (b.total !== undefined && b.total !== priced.total)
+      return void res.status(409).json({ error: 'Prices have changed. Please check the new total.' });
     const online = b.payment === 'online';
     if (online && !onlinePaymentOn()) return bad('Online payment is not available right now. Please pay at the counter.');
     if (online && priced.total < 1) return bad('Nothing to pay online. Choose pay at the counter.');
@@ -172,7 +204,10 @@ export function ordersRouter(db: DB) {
       note,
       priced,
       discount: discount ?? null,
-      device: linkDevice(db, req, res, phone),
+      // Preparing a payment is not ordering yet: a mistyped number must not replace the card of a phone that has ordered.
+      // Any other phone is linked now: the page may be gone by the time the payment is confirmed (webhook).
+      device: online && device && device.phone !== phone && hasOrdered(db, device.id) ? null : linkDevice(db, req, res, phone),
+      requestId,
     };
     if (!online) {
       const token = placeOrder(db, order, null);
@@ -197,18 +232,20 @@ export function ordersRouter(db: DB) {
     res.status(202).json({ pay: { keyId: publicKeyId(), orderId: rzp.id, amount: rzp.amount, name: settings.cafeName } });
   });
 
-  // Razorpay Checkout's success callback, checked with our key secret.
-  r.post('/pay', limit, (req, res) => {
+  // Razorpay Checkout's success callback, checked with our key secret. No rate limit: the money is already
+  // taken, and without Razorpay's signature nothing happens.
+  r.post('/pay', (req, res) => {
     const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = req.body ?? {};
     if (!validPayment(orderId, paymentId, signature))
       return void res.status(400).json({ error: 'We could not confirm this payment. If money was taken, please show this screen at the counter.' });
     const placed = confirmOnlinePayment(db, orderId, paymentId);
     if (!placed) return void res.status(404).json({ error: 'Payment not found.' });
+    linkOrder(db, req, res, placed.id);
     res.status(201).json(placed);
   });
 
   // Cart totals with a discount applied, priced by the server (no order is placed).
-  r.post('/quote', limit, (req, res) => {
+  r.post('/quote', quoteLimit, (req, res) => {
     const device = deviceOf(db, req);
     const day = businessDay(Date.now());
     try {

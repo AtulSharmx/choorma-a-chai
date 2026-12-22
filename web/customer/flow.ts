@@ -1,5 +1,4 @@
 import { normalizePhone } from '../../server/phone.ts';
-import { to12h } from '../../server/time.ts';
 import type { MenuItem } from '../../server/pricing.ts';
 import type { Me, Status } from './cart.ts';
 
@@ -41,10 +40,13 @@ export function trackerText(o: { token: number; status: string }) {
   return { title: `Order #${o.token}`, stage: TRACKER_STAGE[o.status] ?? '', ready: o.status === 'ready' };
 }
 
+/** Menu and checkout, when they were opened without a table's QR. */
+export const SCAN_TEXT = 'To order, scan the QR code on your table.';
+
 /** The strip on the menu when ordering is closed; null when open. */
-export function closedText(s: Pick<Status, 'closed' | 'openTime'>): string | null {
-  if (s.closed === 'hours') return `We're closed — ordering opens at ${to12h(s.openTime)}`;
-  if (s.closed === 'off_day') return `We're closed today — ordering opens tomorrow at ${to12h(s.openTime)}`;
+export function closedText(s: Pick<Status, 'closed' | 'opens'>): string | null {
+  if (s.closed === 'hours') return `We're closed — ordering opens ${s.opens}`;
+  if (s.closed === 'off_day') return `We're closed today — ordering opens ${s.opens}`;
   if (s.closed === 'paused') return "We're not taking orders right now — please check back soon";
   return null;
 }

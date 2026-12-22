@@ -220,6 +220,10 @@ export const MIGRATIONS = [
   CREATE INDEX orders_status ON orders (status);
   CREATE INDEX orders_device ON orders (device);
   `,
+  `
+  ALTER TABLE orders ADD COLUMN request_id TEXT; -- one per checkout: the same order sent twice is saved once
+  CREATE UNIQUE INDEX orders_request ON orders (request_id) WHERE request_id IS NOT NULL;
+  `,
 ];
 
 /** upTo: run only the first N migrations (tests of a migration start from an older database). */
@@ -237,7 +241,7 @@ export function openDb(path: string, upTo = MIGRATIONS.length): DB {
     })(),
   );
 
-  if (!db.prepare('SELECT 1 FROM categories').get()) seedMenu(db);
+  if (version === 0) seedMenu(db); // a new database only: a menu the owner emptied stays empty
   return db;
 }
 

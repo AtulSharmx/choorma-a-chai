@@ -95,7 +95,7 @@ export function notifyRewardReady(db: DB, orderId: string) {
 export async function sendBirthdayWishes(db: DB, now: number) {
   const day = businessDay(now);
   const s = getSettings(db);
-  if (minuteOfDayIST(now) < BIRTHDAY_WISH_AT || s.birthdayWishesSentOn === day) return;
+  if (!s.birthdayDiscount || minuteOfDayIST(now) < BIRTHDAY_WISH_AT || s.birthdayWishesSentOn === day) return;
   setSetting(db, 'birthdayWishesSentOn', day); // first, so a crash half-way never sends twice
   const year = Number(day.slice(0, 4));
   const customers = db

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireRole } from './auth.ts';
 import type { DB } from './db.ts';
 import { lanAddresses } from './lan.ts';
+import { inWindow, toMinutes } from './time.ts';
 
 // Owner-editable settings (Settings screen). Times are HH:MM in Asia/Kolkata, money in ₹.
 export type Settings = {
@@ -80,6 +81,23 @@ const EDITABLE: Partial<Record<keyof Settings, (v: unknown) => boolean>> = {
   rewardItemId: (v) => v === null || int(1, 1_000_000)(v),
 };
 
+// What the Settings screen calls each field, for the error message.
+const LABELS: Partial<Record<keyof Settings, string>> = {
+  cafeName: 'Name (1 to 60 letters)',
+  cafePhone: 'Phone (5 to 20 characters)',
+  cafeAddress: 'Address (up to 200 letters)',
+  cafeLat: 'Latitude (-90 to 90)',
+  cafeLng: 'Longitude (-180 to 180)',
+  openTime: 'Opens',
+  closeTime: 'Closes',
+  lastOrderTime: 'Last order',
+  weeklyOffDay: 'Weekly off day',
+  tableCount: 'Tables (1 to 50)',
+  birthdayDiscount: 'Discount (₹0 to ₹5,000)',
+  birthdayMinOrder: 'On orders from (₹0 to ₹1,00,000)',
+  rewardItemId: 'Free Large chai',
+};
+
 /** Settings screen (owner only). */
 export function settingsRouter(db: DB) {
   const r = Router();
@@ -94,8 +112,17 @@ export function settingsRouter(db: DB) {
   });
   r.post('/', (req, res) => {
     const changes = Object.entries(req.body ?? {});
-    const wrong = changes.find(([k, v]) => !EDITABLE[k as keyof Settings]?.(v));
-    if (wrong) return void res.status(400).json({ error: `Please check “${wrong[0]}”.` });
+    const wrong = changes.find(([k, v]) => !Object.hasOwn(EDITABLE, k) || !EDITABLE[k as keyof Settings]!(v));
+    if (wrong) return void res.status(400).json({ error: `Please check “${LABELS[wrong[0] as keyof Settings] ?? wrong[0]}”.` });
+    if (changes.some(([k]) => ['openTime', 'closeTime', 'lastOrderTime'].includes(k))) {
+      const { openTime, closeTime, lastOrderTime } = { ...getSettings(db), ...req.body } as Settings;
+      if (toMinutes(openTime) < 8 * 60)
+        return void res.status(400).json({ error: 'The opening time can be 8:00 AM or later: order numbers and reports start their day at 8:00 AM.' });
+      if (lastOrderTime !== closeTime && (lastOrderTime === openTime || !inWindow(toMinutes(lastOrderTime), openTime, closeTime)))
+        return void res.status(400).json({ error: 'The last order time must be between the opening and closing times.' });
+      if (openTime !== '08:00' && inWindow(8 * 60, openTime, lastOrderTime))
+        return void res.status(400).json({ error: 'The last order can be 8:00 AM or earlier: order numbers and reports start a new day at 8:00 AM.' });
+    }
     db.transaction(() => {
       for (const [k, v] of changes) setSetting(db, k as keyof Settings, typeof v === 'string' ? v.trim() : (v as never));
     })();

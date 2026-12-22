@@ -1,10 +1,230 @@
-/* ---------- tokens (admin only) ---------- */
+/* The dashboard (Admin and Staff). Shared tokens, buttons and fields come from ../styles.css.
+   Type sizes: no Hind 600 at 17-18px. On a 100%-scaled screen its "i" loses the dot there ("Chai" reads "Chal"). */
 
 :root {
-  --logo-green: #123a24; /* branding, only next to the logo (login screen) */
-  --side-text: #efe8e2;
+  --side-text: #ddd3cb;
   --side-muted: #a99a8e;
   --side-line: rgb(255 255 255 / 0.1);
+  --line-strong: #cfcbc4; /* button outlines */
+  --ink-soft: #4d443e; /* secondary text that must stay strong */
+  --wash: #faf9f7; /* a row under the mouse, a table's head */
+  --clay: #a4582a; /* charts: kulhad clay. Blue, green and turmeric mean order status here */
+  /* Status tints: background + text pairs, always shown with an icon and a word. */
+  --new-tint: #fdf3dc;
+  --new-ink: #6e4a00;
+  --prep-tint: #e8eef7;
+  --prep-ink: #2f4d7a;
+  --ready-tint: #e2f1e8;
+  --done-tint: #efefec;
+  --error-tint: #f9e3e0;
+  --error-ink: #7a1d14;
+  --gutter: 28px;
+  /* Line icon for banners (same 2px stroke as icons.tsx), drawn with mask so it takes the text colour. */
+  --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l9.5 16.5h-19z'/%3E%3Cpath d='M12 10v4.5M12 17.5v.1'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 700px) {
+  :root {
+    --gutter: 16px;
+  }
+}
+
+/* The sidebar's width, registered so it can slide (see motion below). */
+@property --side-w {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 232px;
+}
+
+html:has(.admin) {
+  scrollbar-color: #c4bfb7 transparent;
+}
+
+:where(.admin, .auth) .num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- buttons and fields ---------- */
+
+/* A laptop with a mouse: slimmer controls, more on screen. A touch screen keeps the full 44px. */
+@media (hover: hover) and (pointer: fine) {
+  .admin-main :where(button, .button) {
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 15px;
+  }
+  .admin-main :is(select, textarea, input:not([type='radio'], [type='checkbox'])) {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 15px;
+  }
+}
+
+.admin-main :where(button, .button),
+.admin-main :is(select, textarea, input:not([type='radio'], [type='checkbox'])) {
+  border-radius: 8px;
+}
+
+/* Our own arrow: every browser draws a different one. */
+.admin-main select:not([multiple]) {
+  width: 100%;
+  padding-right: 34px;
+  border-color: var(--field-line);
+  appearance: none;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a1e17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E")
+    right 8px center / 20px no-repeat;
+}
+
+/* A side action that shouldn't outweigh the row: no outline. */
+.admin-main .quiet-button {
+  min-width: 40px;
+  padding-inline: 10px;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.admin-main .quiet-button.danger {
+  color: var(--error);
+}
+
+.admin-main .quiet-button:disabled {
+  opacity: 0.35;
+}
+
+.admin-main button.primary.danger {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+@media (hover: hover) {
+  .admin-main :where(button, .button):not(.primary, .quiet-button, .icon-button, :disabled):hover {
+    border-color: #a9a39a;
+    background: var(--wash);
+  }
+  .admin-main .quiet-button:not(:disabled):hover {
+    background: rgb(42 30 23 / 0.06);
+    color: var(--brown);
+  }
+  .admin-main .quiet-button.danger:not(:disabled):hover {
+    background: #fdf0ee;
+    color: var(--error-ink);
+  }
+  :is(.admin-main, .auth) button.primary:not(:disabled):hover {
+    background: var(--brown-hover);
+  }
+  .admin-main button.primary.danger:not(:disabled):hover {
+    background: #8a1f15;
+  }
+  :is(.admin-main, .auth) :is(input:not([type='radio'], [type='checkbox']), textarea, select):not(:focus):hover {
+    border-color: #5f5951;
+  }
+}
+
+.admin-main .icon-button {
+  width: 40px;
+  border-radius: 8px;
+}
+
+.row-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.row-buttons .push {
+  margin-left: auto;
+}
+
+.admin-main .field {
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.admin-main .field :is(input, select, textarea) {
+  min-width: 0; /* a date field is wider than half a form */
+  color: var(--brown);
+}
+
+.admin-main .field small {
+  font-weight: 400;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+}
+
+/* Side by side; one column when there's no room. */
+.form-grid,
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  align-items: end;
+  gap: 14px 16px;
+}
+
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.switch input[type='checkbox'] {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: #aaa69e;
+  appearance: none;
+  cursor: pointer;
+}
+
+.switch input[type='checkbox']::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.switch input:checked {
+  background: var(--ready);
+}
+
+.switch input:checked::before {
+  transform: translateX(16px);
+}
+
+@media (hover: none) {
+  .switch,
+  .check {
+    min-height: 44px;
+  }
+  .admin-main .icon-button {
+    width: 44px;
+  }
 }
 
 /* ---------- login and first-time setup ---------- */
@@ -13,89 +233,90 @@
   display: grid;
   grid-template-columns: minmax(340px, 5fr) 7fr;
   min-height: 100dvh;
+  background: var(--surface);
 }
 
 .auth-brand {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: flex-start;
-  gap: 28px;
-  padding: 48px clamp(32px, 5vw, 80px);
-  background: var(--logo-green);
-  color: #f4ead2;
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(28px, 4vw, 56px);
+  background: var(--green);
+  color: var(--cream);
 }
 
 .auth-brand img {
-  width: clamp(160px, 17vw, 240px);
+  width: clamp(150px, 16vw, 220px);
   height: auto;
   border-radius: 50%;
 }
 
-.auth-brand p {
-  margin: 0;
+.auth-brand div {
+  margin-top: auto;
 }
 
 .auth-cafe {
-  font-size: 36px;
-  font-weight: 600;
-  line-height: 1.15;
   color: #fff;
+  font-size: clamp(32px, 3.4vw, 44px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
 }
 
-.auth-brand .auth-tagline {
-  margin-top: 6px;
-  font-size: 18px;
-  color: #d9c79c;
+.auth-tagline {
+  margin-top: 8px;
 }
 
 .auth-status {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.08);
-  font-size: 15px;
+  width: 100%;
+  padding-top: 20px;
+  border-top: 1px solid rgb(244 234 210 / 0.2);
 }
 
 .auth-status .dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #5fd08f;
+  background: #6fd39b;
 }
 
 .auth-status.closed .dot {
-  background: #e8796d;
+  background: #ff9d8f;
 }
 
 .auth-main {
   display: grid;
   place-items: center;
-  padding: 32px 24px;
+  padding: 40px 24px;
 }
 
 .auth-form {
   display: grid;
-  gap: 18px;
-  width: min(440px, 100%);
+  gap: 24px;
+  width: min(420px, 100%);
+}
+
+.auth-form header {
+  display: grid;
+  gap: 6px;
 }
 
 .auth-form h1 {
-  margin: 0 0 4px;
-  font-size: 30px;
+  font-size: 28px;
+  letter-spacing: -0.01em;
 }
 
-.auth-form header p,
-.auth-form > p {
-  margin: 0;
+.auth-form .field {
+  font-weight: 400;
 }
 
-.auth-form input:not([type='radio'], [type='checkbox']) {
-  min-height: 50px;
-  border-color: #c9c6c0;
+.auth-form .field > label {
+  font-weight: 600;
 }
 
 .auth-note {
@@ -104,17 +325,18 @@
   gap: 8px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #e7f3ec;
-  color: #1f5f3d;
+  background: var(--ready-tint);
+  color: var(--ready-ink);
   font-weight: 600;
 }
 
+/* Two choices in one box: who is it? */
 .role-cards {
-  display: grid;
-  gap: 10px;
   margin: 0;
   padding: 0;
-  border: 0;
+  overflow: hidden;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
 }
 
 .role-card {
@@ -124,50 +346,40 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  font-weight: 400;
+  color: var(--ink-soft);
   cursor: pointer;
 }
 
+.role-card + .role-card {
+  border-top: 1px solid var(--line);
+}
+
 .role-card.selected {
-  border-color: var(--brown);
-  box-shadow: inset 0 0 0 1px var(--brown);
+  background: #f3f1ed;
+  color: var(--brown);
 }
 
 .role-card:has(input:focus-visible) {
   outline: 3px solid var(--preparing);
-  outline-offset: 2px;
+  outline-offset: -3px;
+  border-radius: 12px;
 }
 
 .role-icon {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  background: var(--bg);
-}
-
-.role-card.selected .role-icon {
-  background: var(--brown);
-  color: #fff;
 }
 
 .role-text {
   display: grid;
-  gap: 2px;
 }
 
 .role-text b {
-  font-size: 18px;
+  color: var(--brown);
 }
 
 .role-text small {
-  font-size: 14px;
-  line-height: 1.4;
   color: var(--muted);
+  line-height: 1.4;
 }
 
 .role-mark {
@@ -175,7 +387,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border: 1.5px solid #b9b6ad;
+  border: 1.5px solid var(--field-line);
   border-radius: 50%;
 }
 
@@ -185,14 +397,8 @@
   color: #fff;
 }
 
-.field {
-  display: grid;
-  gap: 6px;
-}
-
 .field-hint,
 .field-warn {
-  margin: 0;
   font-size: 14px;
 }
 
@@ -201,8 +407,8 @@
 }
 
 .field-warn {
+  color: var(--new-ink);
   font-weight: 600;
-  color: #8a5a00;
 }
 
 .password-input {
@@ -221,51 +427,67 @@
 
 .password-input .icon-button {
   position: absolute;
-  top: 50%;
-  right: 3px;
-  margin-top: -22px; /* half its height. Not a transform: pressing any button sets transform, which made this one jump away from the click */
+  top: 2px;
+  right: 2px;
   border-radius: 8px;
   color: var(--muted);
 }
 
-.auth-submit {
-  min-height: 52px;
-  font-size: 17px;
+@media (hover: hover) {
+  .role-card:not(.selected):hover {
+    background: var(--wash);
+  }
+  .password-input .icon-button:hover {
+    color: var(--brown);
+  }
 }
 
-.auth-form .auth-help {
+.auth-submit {
+  min-height: 50px;
+}
+
+.auth-help {
   font-size: 14px;
 }
 
 /* First-time setup really is a sequence, so the steps are numbered. */
 .setup-steps {
   display: grid;
-  gap: 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 24px;
   counter-reset: step;
 }
 
 .setup-steps > li {
   position: relative;
-  padding-left: 46px;
+  padding-left: 42px;
   counter-increment: step;
 }
 
 .setup-steps > li::before {
   content: counter(step);
   position: absolute;
-  top: 0;
+  top: -1px;
   left: 0;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--brown);
   color: #fff;
+  font-size: 15px;
   font-weight: 600;
+}
+
+/* the line joining the steps */
+.setup-steps > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 32px;
+  bottom: -18px;
+  left: 12.5px;
+  width: 1px;
+  background: var(--line-strong);
 }
 
 .auth-form .code-input {
@@ -279,11 +501,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
+  margin-top: 8px;
   color: var(--muted);
+  font-size: 14px;
 }
 
 .checks li {
@@ -293,7 +513,7 @@
 }
 
 .checks li.ok {
-  color: var(--ready);
+  color: var(--ready-ink);
   font-weight: 600;
 }
 
@@ -308,25 +528,31 @@
 @media (max-width: 860px) {
   .auth {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
   .auth-brand {
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto 1fr;
     align-items: center;
-    gap: 12px 16px;
+    gap: 4px 16px;
     padding: 20px;
   }
   .auth-brand img {
-    width: 64px;
+    grid-row: span 2;
+    width: 72px;
+  }
+  .auth-brand div {
+    margin: 0;
   }
   .auth-cafe {
     font-size: 22px;
   }
-  .auth-brand .auth-tagline {
-    margin-top: 0;
-    font-size: 14px;
+  .auth-tagline {
+    display: none;
   }
   .auth-status {
+    padding: 0;
+    border: 0;
     font-size: 14px;
   }
   .auth-main {
@@ -334,34 +560,42 @@
     padding: 28px 16px 48px;
   }
   .auth-form h1 {
-    font-size: 26px;
+    font-size: 24px;
   }
 }
 
 /* ---------- shell: sidebar + main ---------- */
 
 .admin {
-  --side-w: 256px;
+  --side-w: 232px; /* OPEN_W in sidebar.ts */
   display: grid;
   grid-template-columns: var(--side-w) minmax(0, 1fr);
   min-height: 100dvh;
 }
 
 .admin.collapsed {
-  --side-w: 76px;
+  --side-w: 64px;
+}
+
+.admin-main {
+  min-width: 0;
+  font-size: 15px;
 }
 
 .sidebar {
   position: sticky;
   top: 0;
-  height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 16px 12px 12px;
+  height: 100dvh;
+  padding: 0 10px 10px;
   overflow: hidden auto;
   background: var(--brown);
   color: var(--side-text);
+  font-size: 15px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
   /* Click anywhere that isn't a link or button, or slide sideways (see sidebar.ts). */
   cursor: w-resize;
   user-select: none;
@@ -389,24 +623,10 @@
   }
 }
 
+/* A hairline on the edge says "this edge moves". */
 @media (hover: hover) {
   .sidebar:hover {
-    box-shadow: inset -2px 0 0 rgb(255 255 255 / 0.16);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .admin {
-    transition: grid-template-columns 0.18s ease;
-  }
-
-  .sidebar {
-    transition: width 0.18s ease;
-  }
-
-  .admin.side-dragging,
-  .admin.side-dragging .sidebar {
-    transition: none;
+    box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.22);
   }
 }
 
@@ -422,16 +642,15 @@
 .side-user {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .side-brand {
-  padding: 0 0 12px 6px;
-  border-bottom: 1px solid var(--side-line);
-}
-
-.side-brand img {
   flex: none;
+  height: 64px; /* the page header's height: the two lines meet */
+  margin: 0 -10px;
+  padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--side-line);
 }
 
 .side-brand .side-label,
@@ -440,76 +659,66 @@
   line-height: 1.3;
 }
 
-.side-brand b {
-  font-size: 17px;
+.sidebar b {
   color: #fff;
+  font-weight: 500;
 }
 
-.side-brand small,
-.side-user small {
-  font-size: 14px;
+.sidebar small {
   color: var(--side-muted);
 }
 
 .side-group {
   display: grid;
-  gap: 2px;
+  gap: 1px;
 }
 
 .side-group-title {
-  margin: 0 0 4px;
-  padding: 0 12px;
-  font-size: 14px;
+  padding: 0 10px 4px;
   color: var(--side-muted);
+  font-size: 14px;
 }
 
 .side-item {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
   gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 0;
+  min-height: 40px;
+  padding: 6px 10px;
   border-radius: 8px;
-  background: none;
-  color: var(--side-text);
-  font-weight: 500;
-  text-align: left;
   text-decoration: none;
 }
 
 .side-item svg {
-  flex: none;
+  opacity: 0.75;
 }
 
 .side-item.active {
-  background: rgb(255 255 255 / 0.13);
-  box-shadow: inset 3px 0 0 #fff;
+  background: rgb(255 255 255 / 0.12);
   color: #fff;
-  font-weight: 600;
+  font-weight: 500;
 }
 
-@media (hover: hover) {
-  .side-item:hover {
-    background: rgb(255 255 255 / 0.08);
-    color: #fff;
-  }
+.side-item.active svg {
+  opacity: 1;
+}
+
+.sidebar :focus-visible {
+  outline-color: #9fb6da;
+  outline-offset: -3px;
 }
 
 .side-user {
-  margin-top: auto;
-  padding: 12px 0 0 8px;
+  margin: auto -10px 0;
+  padding: 10px 10px 0 16px;
   border-top: 1px solid var(--side-line);
 }
 
-/* Small icon buttons in the sidebar: hide labels (top), log out (bottom). */
 .side-toggle {
   flex: none;
   width: 40px;
-  height: 44px;
+  min-height: 40px;
   margin-left: auto;
   padding: 0;
   border: 0;
@@ -519,8 +728,9 @@
 }
 
 @media (hover: hover) {
+  .side-item:not(.active):hover,
   .side-toggle:hover {
-    background: rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.07);
     color: #fff;
   }
 }
@@ -529,106 +739,122 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.14);
   color: #fff;
-  font-weight: 700;
-}
-
-.side-user b {
-  color: #fff;
+  font-weight: 500;
 }
 
 .badge {
+  min-width: 24px;
   margin-left: auto;
-  min-width: 26px;
-  padding: 0 7px;
-  border-radius: 13px;
+  padding: 0 6px;
+  border-radius: 6px;
   background: var(--new);
   color: var(--brown);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
   text-align: center;
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.admin.collapsed .side-label {
+/* Laptop: closed, the sidebar is a rail of icons. */
+@media (min-width: 701px) {
+  .admin.collapsed .side-label,
+  .admin.collapsed .side-brand img,
+  .admin.collapsed .avatar {
+    display: none;
+  }
+  .admin.collapsed :is(.side-brand, .side-user) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .admin.collapsed .side-toggle {
+    margin: 0;
+  }
+  .admin.collapsed .side-item {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .admin.collapsed .badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 20px;
+    padding: 0 4px;
+    line-height: 20px;
+    box-shadow: 0 0 0 2px var(--brown);
+  }
+}
+
+@media (hover: none) {
+  .side-item,
+  .side-toggle {
+    min-height: 44px;
+  }
+}
+
+/* Opens the sidebar on a phone; it sits at the left of every screen's header. */
+.admin-main .side-open {
   display: none;
 }
 
-.admin.collapsed .side-brand,
-.admin.collapsed .side-user {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-.admin.collapsed .side-brand,
-.admin.collapsed .side-user {
-  flex-direction: column;
-  gap: 8px;
-}
-
-.admin.collapsed .side-toggle {
-  margin: 0;
-}
-
-.admin.collapsed .badge {
-  position: absolute;
-  top: 0;
-  right: 2px;
-  min-width: 22px;
-  font-size: 14px;
-}
-
-/* On a phone the rail stays where it is, and the open sidebar slides over the page. */
+/* Phone: no rail, the page gets the whole width. The sidebar slides in over the page from the header's menu button. */
 @media (max-width: 700px) {
-  .admin,
-  .admin.collapsed {
-    grid-template-columns: 64px minmax(0, 1fr);
+  .admin {
+    grid-template-columns: minmax(0, 1fr);
   }
   .admin.collapsed {
-    --side-w: 64px;
+    --side-w: 0px;
   }
   .sidebar {
     position: fixed;
     left: 0;
     z-index: 40;
-    width: var(--side-w);
-    padding-inline: 8px;
+    width: 232px; /* OPEN_W in sidebar.ts */
+    transform: translateX(calc(var(--side-w) - 232px));
   }
-  .side-item {
-    padding-inline: 12px;
-  }
-  .admin-main {
-    grid-column: 2;
+  .admin.collapsed:not(.side-dragging) .sidebar {
+    visibility: hidden;
   }
   .side-scrim {
     display: block;
     position: fixed;
     inset: 0;
     z-index: 39;
-    background: rgb(0 0 0 / 0.45);
+    background: rgb(20 14 10 / 0.5);
   }
   .admin.collapsed .side-scrim {
-    display: none;
+    opacity: 0;
+    visibility: hidden;
   }
-  .ledger .stat {
-    flex-basis: 120px;
-    padding-inline: 14px;
+  .admin-main .side-open {
+    display: inline-flex;
+    margin-left: -12px; /* the icon lines up with the page edge */
   }
-}
-
-.admin-main {
-  min-width: 0;
 }
 
 .test-bar {
-  margin: 0;
-  padding: 6px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 3px 16px;
   background: #ffd84d;
-  color: #2a1e17;
-  font-weight: 700;
-  text-align: center;
+  color: var(--brown);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.test-bar::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--icon-alert) center / contain no-repeat;
 }
 
 /* Every screen opens with this header: title on the left, the screen's controls on the right. */
@@ -636,284 +862,335 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  min-height: 76px;
-  padding: 14px 28px;
-  background: var(--surface);
+  gap: 8px 12px;
+  min-height: 64px;
+  padding: 10px var(--gutter);
   border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.topbar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  margin-right: auto;
 }
 
 .topbar h1 {
-  margin: 0;
-  font-size: 24px;
+  font-size: 22px;
+  letter-spacing: -0.01em;
 }
 
-.topbar-title p {
-  margin: 0;
-  font-size: 15px;
+.topbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-@media (max-width: 700px) {
+/* On a laptop the header (and the shop switch) stays in reach while the page scrolls.
+   Not on a short screen (a phone on its side), where it would take a third of it. */
+@media (min-width: 701px) and (min-height: 600px) {
   .topbar {
-    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  html:has(.admin) {
+    scroll-padding-top: 84px; /* a field reached with the keyboard never hides under the header */
   }
 }
 
-/* ---------- plain admin pages (everything except Live Orders) ---------- */
+@media (max-width: 700px) {
+  .topbar h1 {
+    font-size: 20px;
+  }
+  .topbar-title p {
+    font-size: 14px;
+  }
+  .topbar-controls:has(input[type='search']) {
+    width: 100%;
+  }
+}
+
+/* ---------- pages, cards, messages ---------- */
 
 .admin-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  max-width: 1180px;
-  padding: 24px 28px 48px;
+  max-width: 1240px;
+  padding: 24px var(--gutter) 56px;
 }
 
-.admin-main .card {
+.card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 20px 24px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+/* Lists and tables run to the card's edges. */
+.card.flush {
+  display: block;
+  padding: 0;
+  overflow-x: auto;
+}
+
+.admin-body h2 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 52px;
+  padding: 6px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-body .card-head :is(.muted, .row-buttons) {
+  font-size: 15px;
+}
+
+.card-foot {
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.empty {
+  padding: 36px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.search-small {
+  width: 240px !important;
+}
+
+.search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.search-row input {
+  width: 240px !important;
 }
 
 @media (max-width: 700px) {
-  .admin-body {
+  .card-head {
+    padding-inline: 16px;
+  }
+  .card {
     padding: 16px;
   }
-  .admin-main .card {
-    padding: 16px;
+  .search-small,
+  .search-row,
+  .search-row input {
+    flex: 1;
+    width: auto !important;
+    min-width: 0;
   }
-  .ledger,
-  .banner {
-    margin-inline: 16px;
-  }
-  .board {
-    padding: 16px;
-  }
+}
+
+/* A state that lasts: attention (turmeric) or a problem (red). */
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 16px var(--gutter) 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--new-tint);
+  color: var(--new-ink);
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.admin-main button.banner {
+  width: calc(100% - 2 * var(--gutter));
+  border-color: transparent;
+  background: var(--new-tint);
+}
+
+.banner::before {
+  content: '';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: var(--icon-alert) center / contain no-repeat;
+}
+
+.banner.off,
+.banner.warn {
+  background: var(--error-tint);
+  color: var(--error-ink);
 }
 
 .admin-body .banner {
   margin: 0;
 }
 
-/* Wide tables scroll inside their card, never the whole page. */
-.admin-body > * {
-  min-width: 0;
+/* "Try again" after a screen failed to load. */
+.admin-main .banner button {
+  min-height: 36px;
+  margin: -4px -4px -4px auto;
+  border-color: currentColor;
+  color: inherit;
 }
 
-.admin-body > .card {
-  position: relative; /* keeps hidden screen-reader text inside the scroll box */
-  overflow-x: auto;
-}
-
-.admin-body h2 {
-  margin: 0;
-}
-
-button.narrow {
-  width: auto;
-  justify-self: start;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  align-items: end;
-  gap: 12px 16px;
-}
-
-.password-form {
-  display: grid;
-  gap: 8px;
-  align-self: start;
-}
-
-.password-form button {
-  width: 100%;
-  padding-inline: 8px;
-}
-
-.form-grid select {
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid #b9b9b3;
-  border-radius: 8px;
-  background: var(--surface);
-  font: inherit;
-}
-
-.row-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.table th,
-.table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.table th {
-  background: #f8f8f6;
-  font-size: 14px;
-  font-weight: 600;
+/* Shown only if loading takes a moment (see motion), so a quick load doesn't flash it. */
+.loading {
   color: var(--muted);
 }
 
+.live > .loading {
+  margin: 24px var(--gutter);
+}
+
+/* "Saved." or why not, wherever the page is scrolled to. */
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 6px 6px 6px 16px;
+  border-radius: 10px;
+  background: var(--brown);
+  box-shadow: 0 10px 28px rgb(42 30 23 / 0.28);
+  color: #fff;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+}
+
+.toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.toast.bad {
+  background: var(--error-ink);
+}
+
+.toast .icon-button {
+  color: rgb(255 255 255 / 0.75);
+}
+
 @media (hover: hover) {
-  .table tbody tr:hover td {
-    background: #fafaf8;
+  .admin-main .toast .icon-button:hover {
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
   }
-}
-
-.table .code {
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.table .actions {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.table .actions button {
-  margin-left: 6px;
-  padding: 4px 12px;
 }
 
 @media (max-width: 700px) {
-  .table thead {
-    display: none;
+  .toast {
+    right: 16px;
+    bottom: calc(16px + var(--safe-bottom));
+    left: 16px;
+    max-width: none;
   }
-  .table tr {
-    display: grid;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .table td {
-    padding: 2px 0;
-    border: 0;
-  }
-  .table .actions {
-    text-align: left;
-  }
-  .table .actions button {
-    margin: 4px 6px 0 0;
+  .toast p {
+    flex: 1;
   }
 }
 
-.notification-preview {
-  display: flex;
-  gap: 12px;
-  max-width: 420px;
-  padding: 12px;
-  border-radius: 12px;
-  background: #f0efeb;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
-}
+/* ---------- dialogs ---------- */
 
-.notification-preview p {
-  margin: 2px 0 0;
-}
-
-.row-buttons.wrap {
-  flex-wrap: wrap;
-}
-
-.row-buttons button {
-  padding: 6px 14px;
-}
-
-button.danger {
-  border-color: var(--error);
-  color: var(--error);
-}
-
-.search-small {
-  width: 220px !important;
-}
-
-/* ---------- menu ---------- */
-
-.menu-cat {
-  gap: 8px;
-}
-
-.menu-cat-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.menu-items {
-  margin: 0;
+dialog:is(.ask, .editor) {
+  max-height: calc(100dvh - 32px);
   padding: 0;
-  list-style: none;
+  border: 0;
+  border-radius: 12px;
+  color: var(--brown);
+  box-shadow: 0 24px 64px rgb(20 14 10 / 0.32);
 }
 
-.menu-items li {
+dialog:is(.ask, .editor)::backdrop {
+  background: rgb(20 14 10 / 0.48);
+}
+
+dialog.ask {
+  width: min(420px, calc(100% - 32px));
+}
+
+.ask form {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+}
+
+.ask h2 {
+  font-size: 20px;
+}
+
+.ask p {
+  overflow-wrap: anywhere;
+}
+
+.ask-buttons {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-top: 1px solid var(--line);
-}
-
-.menu-items li.to-confirm {
-  border-left: 5px solid var(--new);
-  background: #fff8e8;
-}
-
-.menu-item-text {
-  flex: 1;
-  min-width: 160px;
-  display: grid;
-  justify-items: start;
-}
-
-.menu-items .photo {
-  width: 48px;
-  height: 48px;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 dialog.editor {
-  width: min(640px, calc(100% - 24px));
-  max-height: calc(100dvh - 24px);
-  border: 0;
-  border-radius: 14px;
-  padding: 0;
+  width: min(620px, calc(100% - 24px));
+  overflow: hidden;
 }
 
-dialog.editor::backdrop {
-  background: rgb(0 0 0 / 0.45);
-}
-
+/* The buttons stay in view while the fields scroll. */
 .editor form {
   display: grid;
-  gap: 14px;
-  padding: 20px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: calc(100dvh - 32px);
+}
+
+.editor header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 14px 24px;
+  border-bottom: 1px solid var(--line);
 }
 
 .editor h2 {
-  margin: 0;
+  font-size: 20px;
 }
 
-.editor select {
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid #b9b9b3;
-  border-radius: 8px;
-  background: var(--surface);
-  font: inherit;
+.editor-body {
+  display: grid;
+  gap: 16px;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+.editor footer {
+  display: grid;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
 }
 
 .photo-edit {
@@ -923,207 +1200,1366 @@ dialog.editor::backdrop {
   gap: 10px;
 }
 
+.photo-edit .button {
+  position: relative;
+}
+
+.photo-edit .button:focus-within {
+  outline: 3px solid var(--preparing);
+  outline-offset: 2px;
+}
+
 .photo-edit .photo {
   width: 96px;
-  height: 96px;
+  height: 72px;
 }
 
-label.button {
-  display: inline-flex;
-  font-weight: 600;
+.admin-main .photo {
+  flex: none;
+  border-radius: 6px;
+  object-fit: cover;
 }
 
-/* ---------- history, customers ---------- */
-
-.token-cell {
-  font-size: 24px;
-}
-
-.search-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-}
-
-.search-row label {
-  flex: 1;
-  min-width: 200px;
-}
-
-.customer-list {
+.photo.placeholder {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: 16px;
+  place-items: center;
+  background: var(--done-tint);
+  color: #a19a90;
 }
 
-.customer header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+/* ---------- tables ---------- */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
 
-.customer header a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--brown);
-  font-weight: 600;
+.table th,
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  margin: 0;
+.table :is(th, td):first-child {
+  padding-left: 20px;
 }
 
-.facts dt {
+.table :is(th, td):last-child {
+  padding-right: 20px;
+}
+
+.table thead th {
+  padding-block: 8px;
+  background: var(--wash);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .end {
+  text-align: right;
+}
+
+.table .end .row-buttons {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 0;
+}
+
+.table .quiet-button {
+  margin-block: -4px;
+}
+
+/* a quiet button's own padding does the rest */
+.table .end:last-child:has(button) {
+  padding-right: 10px;
+}
+
+.table small {
+  display: block;
   color: var(--muted);
 }
 
-.facts dd {
-  margin: 0;
+.table b {
+  font-weight: 600;
 }
 
-.good-text {
-  color: var(--ready);
+.table .code,
+input.code {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+input.code {
+  text-transform: uppercase;
+}
+
+.table tr.editing td {
+  background: #f3f1ed;
+}
+
+@media (hover: hover) {
+  .table tbody tr:not(.editing):hover td {
+    background: var(--wash);
+  }
+}
+
+/* Status in colour, icon and word; served is the quiet grey one. */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 6px;
+  background: var(--done-tint);
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status-pill.s-new {
+  background: var(--new-tint);
+  color: var(--new-ink);
+}
+
+.status-pill.s-preparing {
+  background: var(--prep-tint);
+  color: var(--prep-ink);
+}
+
+.status-pill.s-ready {
+  background: var(--ready-tint);
+  color: var(--ready-ink);
+}
+
+.status-pill.s-cancelled {
+  background: var(--error-tint);
+  color: var(--error-ink);
+}
+
+.new-tag.seen {
+  visibility: hidden;
+}
+
+.new-tag {
+  padding: 0 7px;
+  border-radius: 4px;
+  background: var(--new);
+  color: var(--brown);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- order history ---------- */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 190px)) auto 1fr;
+  align-items: end;
+  gap: 8px 12px;
+}
+
+.filters .primary {
+  justify-self: start;
+}
+
+.filters p {
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+
+.history td {
+  vertical-align: top;
+}
+
+.history .h-token {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.history :is(.h-when, .h-who small) {
+  white-space: nowrap;
+}
+
+.history :is(.h-who, .h-items) {
+  overflow-wrap: anywhere;
+}
+
+.history .h-items {
+  min-width: 200px;
+}
+
+.history .h-total {
+  min-width: 140px;
+}
+
+/* No room for seven columns: each order becomes a small block of its own. */
+@media (max-width: 1180px) {
+  .history thead {
+    display: none;
+  }
+  .history tbody,
+  .history td {
+    display: block;
+  }
+  .history tr {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 2fr) minmax(0, 3fr) auto;
+    grid-template-areas:
+      'token who items total'
+      'token when status actions';
+    gap: 4px 16px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .history tr:last-child {
+    border-bottom: 0;
+  }
+  .table.history td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .table.history .h-actions {
+    margin-right: -10px;
+  }
+  .h-token {
+    grid-area: token;
+  }
+  .h-who {
+    grid-area: who;
+  }
+  .h-status {
+    grid-area: status;
+  }
+  .h-total {
+    grid-area: total;
+  }
+  .h-when {
+    grid-area: when;
+  }
+  .h-items {
+    grid-area: items;
+  }
+  .h-actions {
+    grid-area: actions;
+  }
+}
+
+@media (max-width: 700px) {
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .filters .field:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .filters .primary {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+  .history tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'token who total'
+      'when when status'
+      'items items items'
+      'actions actions actions';
+    padding: 14px 16px;
+  }
+  .history .h-actions {
+    text-align: left;
+  }
+  .history .h-actions button {
+    margin: 0 0 0 -10px;
+  }
+}
+
+/* ---------- customers ---------- */
+
+.customers a {
+  display: block;
+  width: fit-content;
+  color: var(--muted);
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .customers a:hover {
+    color: var(--brown);
+    text-decoration-color: currentColor;
+  }
+}
+
+.c-who {
+  overflow-wrap: anywhere;
+}
+
+/* One dot per kulhad (the "3/7" next to it says the same in words). */
+.kulhad-meter {
+  display: inline-flex;
+  gap: 3px;
+  margin-right: 10px;
+}
+
+.kulhad-meter i {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #b9b4ab;
+  border-radius: 50%;
+}
+
+.kulhad-meter i.on {
+  border-color: var(--clay);
+  background: var(--clay);
+}
+
+.admin-main .give {
+  min-height: 36px;
+  margin: 4px 0 -6px 12px;
+  border-color: var(--ready);
+  color: var(--ready-ink);
+}
+
+.c-birthday .quiet-button {
+  margin-left: 4px;
 }
 
 .birthday-edit {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
-.birthday-edit select {
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid #b9b9b3;
+/* .admin-main: wins over the full-width select above */
+.admin-main .birthday-edit select {
+  width: auto;
+}
+
+/* ---------- a list with its form beside it (offers), a form with its preview (notifications) ---------- */
+
+.with-side,
+.notify {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 20px;
+}
+
+.banner-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+}
+
+.banner-form p {
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+
+.coupon-form {
+  gap: 14px;
+}
+
+@media (min-width: 1301px) and (min-height: 700px) {
+  .coupon-form {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+@media (max-width: 1300px) {
+  .with-side,
+  .notify {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.reach {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.reach .num {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.reach small {
+  display: block;
+}
+
+.phone-preview {
+  display: grid;
+  gap: 12px;
+}
+
+.phone-preview > .muted {
+  font-size: 14px;
+}
+
+.notification-preview {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgb(42 30 23 / 0.1),
+    0 6px 18px rgb(42 30 23 / 0.08);
+  overflow-wrap: anywhere;
+}
+
+.notification-preview div {
+  min-width: 0;
+}
+
+.notification-preview img {
+  flex: none;
+  align-self: start;
   border-radius: 8px;
-  font: inherit;
+}
+
+/* Phone: the tables of customers and coupons become label + value lines. */
+@media (max-width: 860px) {
+  .table:is(.customers, .coupons) thead {
+    display: none;
+  }
+  .table:is(.customers, .coupons) :is(tbody, tr, td) {
+    display: block;
+  }
+  .table:is(.customers, .coupons) tr {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .table:is(.customers, .coupons) tr:last-child {
+    border-bottom: 0;
+  }
+  .table:is(.customers, .coupons) td {
+    padding: 3px 0;
+    border: 0;
+    text-align: left;
+  }
+  .table:is(.customers, .coupons) td[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 32px;
+  }
+  .table td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 116px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .table:is(.customers, .coupons) .end .row-buttons {
+    justify-content: flex-start;
+    margin-left: -10px;
+  }
+  .admin-main .give {
+    margin: 6px 0;
+  }
+}
+
+/* ---------- menu ---------- */
+
+.menu-cat .row-buttons {
+  gap: 0;
+  margin-right: -10px;
+}
+
+.admin-main .reorder[aria-pressed='true'] {
+  background: var(--brown);
+  color: #fff;
+}
+
+.menu-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 56px;
+  padding: 6px 20px;
+}
+
+.menu-items.owner li {
+  grid-template-columns: 56px minmax(0, 1fr) auto 120px minmax(56px, auto);
+  gap: 0 24px;
+}
+
+.menu-items li + li {
+  border-top: 1px solid var(--line);
+}
+
+@media (hover: hover) {
+  .menu-items li:hover {
+    background: var(--wash);
+  }
+}
+
+.menu-items .photo {
+  width: 56px;
+  height: 42px;
+}
+
+.mi-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+}
+
+.mi-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mi-price small {
+  margin-left: 8px;
+  color: var(--muted);
+}
+
+.switch.sold-out {
+  color: var(--error);
+  font-weight: 500;
+}
+
+.menu-items .row-buttons {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+/* Move up / move down: shown only while reordering. */
+button.move.up svg {
+  transform: rotate(-90deg);
+}
+
+button.move.down svg {
+  transform: rotate(90deg);
+}
+
+@media (max-width: 960px) {
+  .menu-items li {
+    padding-inline: 16px;
+  }
+  .menu-items.owner li {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'photo name switch'
+      'photo price buttons';
+    gap: 0 12px;
+    padding-block: 10px;
+  }
+  .menu-items .photo {
+    grid-area: photo;
+  }
+  .menu-items.owner .mi-name {
+    grid-area: name;
+  }
+  .menu-items .mi-price {
+    grid-area: price;
+    font-size: 14px;
+  }
+  .menu-items .mi-price small:first-child {
+    margin-left: 0;
+  }
+  .menu-items.owner .switch {
+    grid-area: switch;
+    min-width: 118px;
+  }
+  .menu-items .row-buttons {
+    grid-area: buttons;
+  }
 }
 
 /* ---------- reports ---------- */
 
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--brown);
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: #eceae6;
 }
 
-.segmented button {
+.admin-main .segmented button {
+  min-height: 36px;
   border: 0;
-  border-radius: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-soft);
+  font-weight: 500;
 }
 
-.segmented button[aria-pressed='true'] {
-  background: var(--brown);
-  color: #fff;
+@media (hover: none) {
+  .admin-main .segmented button {
+    min-height: 44px;
+  }
 }
 
+@media (hover: hover) {
+  .admin-main .segmented button:hover {
+    color: var(--brown);
+  }
+}
+
+.admin-main .segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--brown);
+  box-shadow: 0 1px 2px rgb(42 30 23 / 0.18);
+}
+
+/* Hairlines between the figures; the outer ones are cut off by the card. */
 .tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -1px -1px 0;
 }
 
 .tile {
-  display: grid;
+  flex: 1 1 150px;
   padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
-.tile-label {
+.tile dt {
   color: var(--muted);
   font-size: 14px;
 }
 
-.tile-value {
-  font-size: 36px;
-  line-height: 1.1;
+.tile dd {
+  font-size: 32px;
+  line-height: 1.15;
 }
 
 .report-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-  align-items: start;
-  gap: 16px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  gap: 20px;
 }
 
-.table.bars th {
-  min-width: 150px;
-  background: none;
-  color: var(--brown);
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.bar-cell {
-  width: 100%;
-}
-
-.hbar,
-.vbar {
-  display: block;
-  background: #8a6a52; /* one neutral data colour: green / blue / turmeric mean order status here */
-}
-
-.hbar {
-  height: 14px;
-  min-width: 2px;
-  border-radius: 0 4px 4px 0;
-}
-
-.num-cell {
-  white-space: nowrap;
-  text-align: right;
+@media (max-width: 1000px) {
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .hour-chart {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  height: 200px;
-  padding-top: 8px;
+  position: relative;
+  height: 232px;
+  padding: 16px 0 24px 28px;
 }
 
-.hour {
-  flex: 1;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  align-items: end;
-  justify-items: center;
-  min-width: 0;
+.hour-grid {
+  position: absolute;
+  inset: 16px 0 24px;
 }
 
-.hour-count {
-  font-size: 14px;
+.hour-grid span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid var(--line);
   color: var(--muted);
+  font-size: 14px;
+  line-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-grid span::first-line {
+  background: var(--surface);
+}
+
+.hour-bars {
+  position: relative;
+  display: flex;
+  height: 100%;
+}
+
+/* The whole column answers the mouse, not just the bar. */
+.hour-bars li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  border-radius: 4px;
 }
 
 .vbar {
-  width: 100%;
-  max-width: 28px;
+  position: relative;
+  width: calc(100% - 4px);
+  max-width: 24px;
   border-radius: 4px 4px 0 0;
-  align-self: end;
+  background: var(--clay);
+}
+
+.vbar b {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  text-align: center;
 }
 
 .hour-label {
-  height: 20px;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  color: var(--muted);
   font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.hour-tip {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--brown);
+  color: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.hour-bars li:first-child .hour-tip,
+.hour-bars li:nth-child(2) .hour-tip {
+  left: 0;
+  transform: none;
+}
+
+.hour-bars li:nth-last-child(-n + 3) .hour-tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.hour-bars li:focus .hour-tip {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .hour-bars li:hover .hour-tip {
+    opacity: 1;
+  }
+  .hour-bars li:hover {
+    background: rgb(42 30 23 / 0.05);
+  }
+}
+
+.hbar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: #eceae6;
+}
+
+.hbar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--clay);
+}
+
+.paid-list {
+  display: grid;
+  gap: 20px;
+}
+
+.paid-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+
+.paid-list .hbar,
+.paid-list small {
+  grid-column: 1 / -1;
+}
+
+.best-bar {
+  width: 34%;
+}
+
+.best .hbar {
+  background: none;
+}
+
+@media (max-width: 700px) {
+  .table.best :is(th, td) {
+    padding-inline: 8px;
+  }
+  .table.best :is(th, td):first-child {
+    padding-left: 16px;
+  }
+  .table.best :is(th, td):last-child {
+    padding-right: 16px;
+  }
+  .best-bar {
+    width: 20%;
+  }
+}
+
+/* ---------- settings: one sheet, a section per row ---------- */
+
+.settings-sheet {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.settings-sheet > .card {
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 14px 40px;
+  padding: 28px;
+  border: 0;
+  background: none;
+}
+
+.settings-sheet > .card + .card {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.settings-sheet > .card > :not(h2) {
+  grid-column: 2;
+  max-width: 720px;
+}
+
+.settings-sheet .card > .primary {
+  justify-self: start;
+}
+
+.password-form {
+  display: grid;
+  gap: 10px;
+}
+
+.password-form button {
+  justify-self: start;
+}
+
+@media (max-width: 860px) {
+  .settings-sheet > .card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 16px;
+  }
+  .settings-sheet > .card > :not(h2) {
+    grid-column: 1;
+  }
+}
+
+/* ---------- live orders ---------- */
+
+.live {
+  min-width: 0;
+}
+
+/* This one changes what customers can do. */
+.shop-switch {
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.shop-switch.off {
+  border-color: #e3b7b1;
+  background: #fdf0ee;
+  color: var(--error);
+}
+
+.shop-switch.off input:not(:checked) {
+  background: var(--error);
+}
+
+/* Until the real state arrives: neither green nor red. */
+.shop-switch.pending,
+.shop-switch.pending input {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* Sound, auto-print and test print change only this laptop, so they wait behind one button. */
+.admin-main .laptop-button {
+  padding-inline: 12px 8px;
+  font-weight: 500;
+}
+
+.laptop-button > svg:last-child {
+  transform: rotate(90deg);
+}
+
+.laptop-button:has(+ :popover-open) > svg:last-child {
+  transform: rotate(-90deg);
+}
+
+.admin-main .laptop-button.warn {
+  border-color: var(--new);
+  background: var(--new-tint);
+  color: var(--new-ink);
+}
+
+.laptop-menu {
+  position: fixed;
+  inset: auto;
+  width: 270px; /* MENU_W in LiveOrders.tsx */
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--brown);
+  font-size: 15px;
+  box-shadow:
+    0 0 0 1px rgb(42 30 23 / 0.08),
+    0 12px 32px rgb(42 30 23 / 0.2);
+  transform-origin: top right;
+}
+
+.laptop-menu p {
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.laptop-menu .switch {
+  display: flex;
+}
+
+.laptop-menu .small-button {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* The day at a glance: one strip under the header. */
+.ledger {
+  display: flex;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  padding: 8px 20px;
+}
+
+.stat:first-child {
+  padding-left: 0;
+}
+
+.stat + .stat {
+  border-left: 1px solid var(--line);
+}
+
+.stat dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stat dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.stat.late dd {
+  color: var(--error);
+}
+
+@media (max-width: 1240px) {
+  .stat {
+    flex: 1 1 auto;
+    display: block;
+    padding: 6px 14px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 700px) {
+  .ledger {
+    flex-wrap: wrap;
+    padding: 0;
+  }
+  .stat,
+  .stat:first-child {
+    flex: 1 1 40%;
+    padding: 8px 16px;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .stat:first-child,
+  .stat:nth-child(2) {
+    border-top: 0;
+  }
+  .stat:nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+}
+
+.board {
+  position: relative; /* useGlide measures the slips from here */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px 18px;
+  padding: 20px var(--gutter) 48px;
+}
+
+@media (max-width: 960px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The rail the slips hang from: the one bold visual of the admin.
+   It stays in view under the header while the column scrolls (--topbar-h is set by LiveOrders.tsx). */
+.rail {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 8px 4px 12px;
+  border-radius: 6px;
+  /* the lip the slips are clipped under */
+  background: linear-gradient(#33261e, #2a1e17) padding-box;
+  box-shadow:
+    inset 0 -4px 0 #170f0a,
+    0 3px 4px rgb(42 30 23 / 0.2);
+  color: #fff;
+  font-size: 16px;
+}
+
+@media (min-width: 701px) and (min-height: 600px) {
+  .rail {
+    top: var(--topbar-h, 0px);
+  }
+}
+
+.rail > svg {
+  color: var(--rail-ink);
+}
+
+.col-new {
+  --rail-ink: #f3b83f;
+  --rail-fill: var(--new);
+}
+
+.col-preparing {
+  --rail-ink: #9dbbe6;
+  --rail-fill: var(--preparing);
+}
+
+.col-ready {
+  --rail-ink: #7fd1a1;
+  --rail-fill: var(--ready);
+}
+
+/* The count carries the column's colour, so the three rails tell apart at a glance. */
+.rail .count {
+  min-width: 32px;
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--rail-fill);
+  font-family: var(--font-num);
+  font-size: 22px;
+  line-height: 28px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-new .count {
+  color: var(--brown);
+}
+
+/* Jumps to the first order nobody has opened yet. */
+.admin-main .rail-jump {
+  min-height: 42px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #ffcf6b;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.rail-jump svg {
+  transform: rotate(90deg);
+}
+
+.rail-jump + .count {
+  margin-left: 0;
+}
+
+@media (hover: hover) {
+  .admin-main .rail .rail-jump:hover {
+    background: none;
+    color: #ffe3a6;
+  }
+}
+
+.slips {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 0 8px;
+}
+
+.empty-col {
+  padding: 32px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.slip-shadow {
+  filter: drop-shadow(0 1px 1px rgb(42 30 23 / 0.14)) drop-shadow(0 5px 10px rgb(42 30 23 / 0.08));
+}
+
+/* The first slip comes out from under the rail. */
+.slip-shadow:first-child .slip {
+  background: linear-gradient(rgb(42 30 23 / 0.14), transparent 9px) var(--surface);
+}
+
+.slip {
+  --tooth: 6px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 16px 16px calc(6px + var(--tooth));
+  background: var(--surface);
+  /* torn zig-zag bottom edge */
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+  overflow-wrap: anywhere;
+}
+
+/* New and not opened yet: a turmeric edge until someone clicks it. Drawn on top, so nothing moves when it goes. */
+.slip.unseen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--new);
+  border-top-width: 7px;
+  border-bottom: 0;
+  pointer-events: none;
+}
+
+.slip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.slip-token {
+  font-size: 46px;
+  line-height: 0.95;
+}
+
+/* TABLE 2: the first thing the runner reads after the token */
+.slip-table {
+  padding: 2px 10px;
+  border-radius: 4px;
+  background: var(--brown);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.slip-who {
+  display: flex;
+  align-items: center;
+  gap: 0 8px;
+  color: var(--ink-soft);
+}
+
+.slip-name {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The name shortens, it never pushes the rest to a new line: the buttons below must not move when "New" goes. */
+.slip-name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 1240px) and (min-width: 961px) {
+  .slip-who {
+    flex-wrap: wrap;
+  }
+  .slip-name {
+    flex: 1 0 100%;
+  }
+}
+
+.slip-who time {
   color: var(--muted);
   white-space: nowrap;
 }
 
+.slip-age {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.slip-age.late {
+  padding: 0 8px 0 6px;
+  border-radius: 4px;
+  background: var(--error);
+  color: #fff;
+}
+
+.slip-items {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-block: 1.5px dashed #c9c5be;
+  font-size: 16px; /* not 17-18px: see the top of this file */
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.slip-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.slip-items b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.free-badge,
+.slip-offer {
+  color: var(--ready-ink);
+  font-weight: 600;
+}
+
+.slip-note {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f1efea;
+  font-weight: 600;
+}
+
+/* Payment on the slip: what the customer chose at checkout, and whether it's paid. */
+.pay-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pay-line .num {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.pay-state {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.pay-state svg {
+  margin-right: 2px;
+  vertical-align: -3px;
+}
+
+.pay-state b,
+.pay-state svg {
+  color: var(--new-ink);
+}
+
+.pay-box.paid :is(b:not(.num), svg) {
+  color: var(--ready-ink);
+}
+
+.admin-main .slip-next {
+  min-height: 48px;
+  border-color: var(--brown);
+  background: var(--brown);
+  color: #fff;
+  font-size: 16px;
+}
+
+/* Sent, waiting for the server: same size, so nothing jumps; a second tap does nothing. */
+.admin-main .slip-next:disabled {
+  opacity: 0.6;
+}
+
+.slip-links {
+  display: flex;
+  justify-content: space-between;
+  margin: -6px -10px 0;
+}
+
+.admin-main .slip-links button {
+  padding-inline: 10px;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+/* Cancel is red at rest too: a phone or touch screen never shows the hover. */
+.admin-main .slip-links .cancel {
+  color: var(--error);
+}
+
 @media (hover: hover) {
-  .hour:hover .vbar {
-    background: var(--brown);
+  .admin-main .slip .slip-next:not(:disabled):hover {
+    border-color: var(--brown-hover);
+    background: var(--brown-hover);
+  }
+  .admin-main .slip-links button:not(:disabled):hover {
+    border-color: transparent;
+    background: rgb(42 30 23 / 0.06);
   }
 }
 
@@ -1138,8 +2574,17 @@ label.button {
 
 .qr-controls {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   width: min(560px, 100%);
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.qr-controls .primary {
+  justify-self: start;
 }
 
 .qr-sheet {
@@ -1152,15 +2597,15 @@ label.button {
   border-radius: 16px;
   background: #fff;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .qr-sheet h1 {
-  margin: 8px 0 0;
+  margin-top: 8px;
   font-size: 34px;
 }
 
 .qr-sheet p {
-  margin: 0;
   font-size: 18px;
 }
 
@@ -1177,456 +2622,141 @@ label.button {
   letter-spacing: 0.02em;
 }
 
-@media print {
-  .qr-page {
-    padding: 15mm 0;
+/* ---------- motion: small and quick, only transform and opacity, none at all with reduced motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* "Loading…" appears only if loading takes a moment */
+  .loading {
+    animation: adm-fade 200ms 400ms var(--ease-out) backwards;
   }
-  /* one table's card per page, to cut out or stand on the table */
-  .qr-sheet + .qr-sheet {
-    break-before: page;
-    margin-top: 15mm; /* the page has no margin (see printing below) */
+  /* A new order drops out of the rail. One that only moves glides (useGlide in LiveOrders.tsx). */
+  .slip-shadow.arriving {
+    animation: adm-slip-in 280ms var(--ease-out);
   }
-}
 
-.slip-offer {
-  font-weight: 600;
-  color: var(--ready);
-}
+  /* The sidebar slides: its width on a laptop, the drawer on a phone. Under the finger while dragged. */
+  .admin {
+    transition: --side-w 220ms var(--ease-drawer);
+  }
+  .admin.side-dragging {
+    transition: none;
+  }
+  /* Labels fade in only when they appear (display flips), never when a drag ends. */
+  .side-label {
+    transition: opacity 180ms var(--ease-out);
+  }
+  @starting-style {
+    .side-label {
+      opacity: 0;
+    }
+  }
+  @media (max-width: 700px) {
+    /* hidden only once it has slid out */
+    .sidebar {
+      transition: visibility 0s;
+    }
+    .admin.collapsed .sidebar {
+      transition: visibility 0s 220ms;
+    }
+    .side-scrim {
+      transition:
+        opacity 220ms ease,
+        visibility 0s;
+    }
+    .admin.collapsed .side-scrim {
+      transition:
+        opacity 220ms ease,
+        visibility 0s 220ms;
+    }
+  }
 
-/* ---------- live orders ---------- */
+  .toast {
+    transition:
+      opacity 160ms ease,
+      transform 160ms var(--ease-out),
+      visibility 0s 160ms;
+  }
+  .toast.show {
+    transition:
+      opacity 220ms ease,
+      transform 220ms var(--ease-out),
+      visibility 0s;
+  }
 
-.live {
-  min-width: 0;
-}
+  /* "This laptop" menu grows from its button; leaves a little faster than it came */
+  .laptop-menu {
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out),
+      overlay 160ms allow-discrete,
+      display 160ms allow-discrete;
+  }
+  .laptop-menu:not(:popover-open) {
+    opacity: 0;
+    transform: scale(0.97);
+    transition-duration: 120ms;
+  }
+  @starting-style {
+    .laptop-menu:popover-open {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  .laptop-button > svg:last-child {
+    transition: transform 160ms var(--ease-out);
+  }
 
-.topbar-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
+  dialog:is(.ask, .editor)[open] {
+    animation: adm-pop 200ms var(--ease-out);
+  }
+  dialog:is(.ask, .editor)[data-closing] {
+    animation: adm-pop 130ms ease reverse forwards;
+  }
 
-/* These two change what customers can do. */
-.shop-switch {
-  min-height: 46px;
-  padding: 0 14px 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-  font-weight: 600;
-}
-
-.shop-switch.off {
-  border-color: #e3b7b1;
-  background: #fdf0ee;
-  color: var(--error);
-}
-
-/* Sound, auto-print and test print change only this laptop, so they wait behind one button. */
-.laptop-button {
-  min-height: 46px;
-  padding: 0 10px 0 12px;
-  border-color: var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-}
-
-.laptop-button > svg:last-child {
-  transform: rotate(90deg);
-}
-
-.laptop-button.warn {
-  border-color: var(--new);
-  background: #fdf3dc;
-}
-
-.laptop-menu {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: 270px;
-  max-width: calc(100vw - 24px);
-  padding: 12px 16px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--brown);
-  box-shadow: 0 10px 28px rgb(42 30 23 / 0.18);
-}
-
-.laptop-menu p {
-  margin: 0 0 4px;
-  font-size: 14px;
-}
-
-.laptop-menu .switch {
-  display: flex;
-}
-
-.laptop-menu .small-button {
-  width: 100%;
-  margin-top: 6px;
-}
-
-.small-button {
-  min-height: 36px;
-  padding: 4px 12px;
-  border-color: #c9c6c0;
-  font-weight: 500;
-}
-
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-weight: 400;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.switch input[type='checkbox'] {
-  appearance: none;
-  position: relative;
-  flex: none;
-  width: 46px;
-  height: 26px;
-  margin: 0;
-  border-radius: 13px;
-  background: #b9b9b3;
-  cursor: pointer;
-}
-
-.switch input[type='checkbox']::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.switch input:checked {
-  background: var(--ready);
-}
-
-.switch input:checked::before {
-  left: 23px;
-}
-
-/* The day at a glance, above the board. */
-.ledger {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px;
-  margin: 20px 28px 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--line);
-}
-
-.stat {
-  flex: 1 1 170px;
-  padding: 14px 20px 12px;
-  background: var(--surface);
-}
-
-.stat dt {
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.stat dd {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 34px;
-  line-height: 1.15;
-}
-
-.stat.late dd {
-  color: var(--error);
-}
-
-.banner {
-  display: block;
-  width: auto;
-  margin: 16px 28px 0;
-  padding: 12px 16px;
-  border: 0;
-  border-left: 6px solid var(--new);
-  border-radius: 10px;
-  background: #fdf3dc;
-  color: var(--brown);
-  font-weight: 600;
-  text-align: left;
-}
-
-.banner.off {
-  border-left-color: var(--error);
-  background: #f9e3e0;
-}
-
-.board {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: 20px;
-  padding: 20px 28px 40px;
-}
-
-@media (max-width: 1000px) {
-  .board {
-    grid-template-columns: minmax(0, 1fr);
+  .hour-tip {
+    transition: opacity 120ms ease;
+  }
+  .switch input[type='checkbox'],
+  .switch input[type='checkbox']::before {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms ease;
+  }
+  .admin-main :where(button, .button, input, textarea, select),
+  .auth :where(button, input),
+  .role-card,
+  .side-item,
+  .side-toggle {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      scale 140ms var(--ease-out);
+  }
+  .admin-main :where(button, .button):not(:disabled, .banner, .quiet-button, .segmented *):active,
+  .auth-submit:not(:disabled):active {
+    scale: 0.98;
   }
 }
 
-/* The rail the slips hang from: the one bold visual of the admin. */
-.rail {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 6px;
-  border-top: 5px solid var(--muted);
-  background: linear-gradient(#4a4744, #2f2c2a);
-  color: #fff;
-  font-size: 18px;
+@keyframes adm-slip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
 }
 
-.col-new .rail {
-  border-top-color: var(--new);
+@keyframes adm-fade {
+  from {
+    opacity: 0;
+  }
 }
 
-.col-preparing .rail {
-  border-top-color: var(--preparing);
-}
-
-.col-ready .rail {
-  border-top-color: var(--ready);
-}
-
-.rail .count {
-  margin-left: auto;
-  font-family: var(--font-num);
-  font-size: 24px;
-}
-
-.slips {
-  display: grid;
-  gap: 16px;
-  padding: 0 6px;
-}
-
-.empty-col {
-  margin: 16px 0 0;
-  color: var(--muted);
-  text-align: center;
-}
-
-.slip-shadow {
-  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.14)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.06));
-}
-
-.slip {
-  --tooth: 7px;
-  position: relative;
-  display: grid;
-  gap: 10px;
-  padding: 22px 16px calc(16px + var(--tooth));
-  background: var(--surface);
-  /* torn zig-zag bottom edge */
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
-}
-
-/* the pin */
-.slip::before {
-  content: '';
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #e4e1dd, #6d6965);
-}
-
-.slip.unseen {
-  background: #fff6e0;
-  box-shadow: inset 0 0 0 3px var(--new);
-}
-
-.slip p {
-  margin: 0;
-}
-
-.slip-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.slip-token {
-  font-size: 46px;
-  line-height: 1;
-}
-
-.slip-age {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-weight: 600;
-}
-
-.slip-age.late {
-  background: var(--error);
-  color: #fff;
-}
-
-.slip-type {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-/* TABLE 3: the first thing the runner reads after the token */
-.type-tag {
-  padding: 0 10px;
-  border: 2px solid var(--brown);
-  border-radius: 4px;
-  font-size: 22px;
-}
-
-.new-tag {
-  padding: 0 8px;
-  border-radius: 4px;
-  background: var(--new);
-  color: var(--brown);
-  letter-spacing: 0;
-}
-
-.slip-items {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 10px 0;
-  list-style: none;
-  border-top: 1.5px dashed #c4c1bb;
-  border-bottom: 1.5px dashed #c4c1bb;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.slip-items li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.free-badge {
-  color: #8a5a00;
-}
-
-.slip-note {
-  font-weight: 600;
-}
-
-.slip-meta {
-  color: var(--muted);
-}
-
-/* Payment on the slip: what the customer chose, and the buttons to record the money. */
-.pay-box {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  background: #faf9f6;
-}
-
-.pay-box.paid {
-  border-color: #b9dcc8;
-  background: #eef7f1;
-}
-
-.pay-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-weight: 600;
-}
-
-.pay-line span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.pay-box.paid .pay-line span {
-  color: var(--ready);
-}
-
-.pay-line .num {
-  font-size: 24px;
-}
-
-.pay-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.pay-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 10px;
-  border-radius: 999px;
-  background: #fdf3dc;
-  color: #7a5200;
-  font-weight: 600;
-}
-
-.pay-chip.paid {
-  background: #dcefe3;
-  color: #1f5f3d;
-}
-
-.slip-next {
-  width: 100%;
-  min-height: 52px;
-  background: var(--brown);
-  color: #fff;
-  font-size: 18px;
-}
-
-.slip-links {
-  display: flex;
-  justify-content: space-between;
-}
-
-.slip-links button {
-  padding: 4px 8px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-weight: 400;
-  text-decoration: underline;
+@keyframes adm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 /* ---------- printing (80 mm thermal) ---------- */
@@ -1647,12 +2777,23 @@ label.button {
   .no-print {
     display: none !important;
   }
+
+  .qr-page {
+    padding: 15mm 0;
+  }
+  /* one table's card per page, to cut out or stand on the table */
+  .qr-sheet + .qr-sheet {
+    break-before: page;
+    margin-top: 15mm; /* the page has no margin */
+  }
+
   body.print-slips #print-slips {
     display: block;
     width: 72mm;
     padding: 2mm 3mm 8mm;
     color: #000;
     font: 13pt/1.3 var(--font);
+    overflow-wrap: anywhere; /* a long word or link must not make the printer shrink the whole slip */
   }
   .slip-print p {
     margin: 0 0 1mm;
@@ -1675,14 +2816,14 @@ label.button {
   }
   .sp-type {
     padding: 0 2mm;
+    border: 2px solid #000;
     font-size: 20pt;
     font-weight: 700;
-    border: 2px solid #000;
+    white-space: nowrap;
   }
   .sp-items {
     margin: 2mm 0;
     padding: 2mm 0;
-    list-style: none;
     border-top: 1px dashed #000;
     border-bottom: 1px dashed #000;
     font-size: 16pt;
@@ -1692,6 +2833,9 @@ label.button {
     display: flex;
     justify-content: space-between;
     gap: 3mm;
+  }
+  .sp-items b {
+    white-space: nowrap;
   }
   .sp-note {
     font-size: 15pt;

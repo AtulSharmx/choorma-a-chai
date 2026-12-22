@@ -122,7 +122,7 @@ printer, which is the one part that needs hardware to try properly.
 npm test
 ```
 
-That runs `tsc --noEmit` first, then 85 tests under `node --test`. They cover the customer
+That runs `tsc --noEmit` first, then 112 tests under `node --test`. They cover the customer
 order flow end to end, auth, admin actions, table checks, loyalty, opening hours
 and the order state machine.
 
@@ -133,8 +133,8 @@ closes itself on the wrong night.
 
 ## Built with
 
-TypeScript on Node with Express 5, SQLite through better-sqlite3, and a Vite-built
-frontend with no framework. Razorpay for payments, bcryptjs for the staff logins, and
+TypeScript on Node with Express 5, SQLite through better-sqlite3, and React
+built with Vite. Razorpay for payments, bcryptjs for the staff logins, and
 `qrcode` for the table codes.
 
 SQLite because the whole thing runs on one counter laptop with one café's worth of orders.

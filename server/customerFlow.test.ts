@@ -55,6 +55,6 @@ test('"My account" learns the last 4 digits of the number this phone ordered wit
 test('preparing UPI payments (while the customer fills the form) has its own, roomier limit', async () => {
   const s = await setup();
   for (let i = 0; i < 25; i++) assert.equal((await s.order(s, { payment: 'online' })).status, 202, `prepare ${i}`);
-  for (let i = 0; i < 20; i++) assert.equal((await s.order(s)).status, 201, `order ${i}`);
+  for (let i = 0; i < 40; i++) assert.equal((await s.order(s)).status, 201, `order ${i}`);
   assert.equal((await s.order(s)).status, 429); // the normal order limit still applies
 });

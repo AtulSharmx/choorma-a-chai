@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { MenuItem } from '../../server/pricing.ts';
 import { activeOrder, trackerText, checkoutProblem, closedText, menuLink, tableFrom, validTable, type CheckoutState } from './flow.ts';
+import { roomFor, validLines, withoutLines } from './cart.ts';
 
 test('links from the website: an item or a category, anything else is ignored', () => {
   const menu = [{ id: 12, category: 'Cold Coffee' }, { id: 13, category: 'Mojito' }] as MenuItem[];
@@ -31,10 +32,10 @@ test('order tracker: newest order not yet served', () => {
 });
 
 test('closed strip on the menu', () => {
-  assert.equal(closedText({ closed: null, openTime: '08:00' }), null);
-  assert.equal(closedText({ closed: 'hours', openTime: '08:00' }), "We're closed — ordering opens at 8:00 AM");
-  assert.match(closedText({ closed: 'off_day', openTime: '08:00' })!, /tomorrow at 8:00 AM/);
-  assert.match(closedText({ closed: 'paused', openTime: '08:00' })!, /not taking orders/);
+  assert.equal(closedText({ closed: null, opens: 'at 8:00 AM' }), null);
+  assert.equal(closedText({ closed: 'hours', opens: 'at 8:00 AM' }), "We're closed — ordering opens at 8:00 AM");
+  assert.match(closedText({ closed: 'off_day', opens: 'tomorrow at 8:00 AM' })!, /tomorrow at 8:00 AM/);
+  assert.match(closedText({ closed: 'paused', opens: 'at 8:00 AM' })!, /not taking orders/);
 });
 
 test('order button says what is missing, in screen order', () => {
@@ -64,4 +65,28 @@ test('order button says what is missing, in screen order', () => {
   assert.equal(why({ payingOnline: true }), 'Getting UPI ready…');
   assert.equal(why({ payingOnline: true, paymentReady: true }), null);
   assert.equal(why({ name: '', phone: '' }), 'Add your name'); // one thing at a time
+});
+
+test('a saved cart that is broken or out of date never breaks the menu', () => {
+  const menu = [
+    { id: 1, price: null, price_s: 20, price_m: 30, price_l: 40 },
+    { id: 2, price: 50 },
+  ] as MenuItem[];
+  const good = [{ itemId: 1, size: 'M' as const, qty: 2 }, { itemId: 2, qty: 1 }];
+  const junk = [null, 'x', { itemId: 9, qty: 1 }, { itemId: 1, qty: 1 }, { itemId: 2, qty: 0 }, { itemId: 2, qty: 1.5 }];
+  assert.deepEqual(validLines([...good, ...junk] as never, menu), good);
+});
+
+test('at most 20 of one item: the sheet knows how many still fit', () => {
+  assert.equal(roomFor([], 1, 'M'), 20);
+  assert.equal(roomFor([{ itemId: 1, size: 'M', qty: 18 }, { itemId: 1, size: 'L', qty: 5 }], 1, 'M'), 2);
+});
+
+test('added while the order was being sent: it stays in the cart', () => {
+  const ordered = [{ itemId: 1, size: 'M' as const, qty: 2 }, { itemId: 2, qty: 1 }];
+  assert.deepEqual(withoutLines(ordered, ordered), []);
+  assert.deepEqual(withoutLines([{ itemId: 1, size: 'M', qty: 3 }, { itemId: 2, qty: 1 }, { itemId: 1, size: 'L', qty: 1 }], ordered), [
+    { itemId: 1, size: 'M', qty: 1 },
+    { itemId: 1, size: 'L', qty: 1 },
+  ]);
 });

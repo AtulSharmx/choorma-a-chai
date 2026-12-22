@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type Poin
 import { load, save } from '../storage.ts';
 
 const phone = () => matchMedia('(max-width: 700px)');
-const OPEN_W = 256; // same as --side-w in admin.css
-const railW = () => (phone().matches ? 64 : 76);
+const OPEN_W = 232; // same as --side-w in admin.css
+const railW = () => (phone().matches ? 0 : 64); // a phone has no rail: closed, the drawer is off screen
 const MOVE_PX = 8; // moved less than this: a click, not a slide
 const SLIDE_PX = 30; // how far a slide must go to count
 const SWIPE_PX = 40; // same for a two-finger swipe on a touchpad
@@ -42,9 +42,13 @@ export function useSidebar() {
     // A window narrowed to phone width shouldn't end up covered by the sidebar. This isn't the owner's choice, so it isn't saved.
     const onResize = (e: MediaQueryListEvent) => setState(e.matches || load('sidebarCollapsed', false));
     phone().addEventListener('change', onResize);
+    // The menu button in a phone's header (SideButton).
+    const onOpen = () => setState(false);
+    addEventListener('open-sidebar', onOpen);
     return () => {
       nav.removeEventListener('wheel', onWheel);
       phone().removeEventListener('change', onResize);
+      removeEventListener('open-sidebar', onOpen);
     };
   }, []);
 

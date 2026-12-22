@@ -107,7 +107,7 @@ test('the 7th kulhad unlocks the reward on the status the customer sees', async 
   const { db, customer, finish, stamps, call } = await setup();
   const c = customer();
   await finish((await c.order()).body.id);
-  db.prepare("UPDATE customers SET stamps = 6, last_stamp_day = NULL WHERE phone = '9123456789'").run();
+  db.exec("UPDATE customers SET stamps = 6, last_stamp_day = NULL WHERE phone = '9123456789'; UPDATE orders SET stamped = 0"); // as if earlier days filled it
   await finish((await c.order()).body.id);
   assert.equal(stamps(), 7);
   assert.equal((await c.me()).freeChai, true);
@@ -168,6 +168,7 @@ test('coupons: owner only; flat or %, minimum, expiry, on/off, any letter case',
   assert.equal((await staff.call('/api/admin/offers/coupons', { code: 'X' })).status, 403);
   assert.match((await add({ code: 'bad code' })).body.error, /letters or numbers/);
   assert.equal((await add({ kind: 'percent', value: 120 })).status, 400);
+  for (const expiresOn of ['2026-02-31', '2026-13-01', '0000-00-00']) assert.equal((await add({ expiresOn })).status, 400, expiresOn);
   assert.equal((await add({})).status, 200);
 
   const c = customer();
@@ -195,4 +196,27 @@ test('offer banner on the customer home screen', async () => {
   assert.equal((await owner.call('/api/admin/offers/banner', { text: 'x'.repeat(141) })).status, 400);
   await owner.call('/api/admin/offers/banner', { text: '  Diwali: free Rose Chai on ₹199+  ' });
   assert.equal((await call('/api/status')).body.offerBanner, 'Diwali: free Rose Chai on ₹199+');
+});
+
+test("serving yesterday's leftover order never gives a second kulhad for one day", async () => {
+  const { customer, finish, stamps } = await setup();
+  const c = customer();
+  const [a, b] = [(await c.order()).body.id, (await c.order()).body.id];
+  await finish(a);
+  mock.timers.setTime(EVENING + DAY);
+  const [x, y] = [(await c.order()).body.id, (await c.order()).body.id];
+  await finish(x);
+  await finish(b); // left from yesterday, which already has its kulhad
+  await finish(y);
+  assert.equal(stamps(), 2);
+});
+
+test('a birthday offer of ₹0 is no offer', async () => {
+  const { customer, owner, finish } = await setup();
+  const c = customer();
+  await finish((await c.order()).body.id);
+  await c.call('/api/me/birthday', { day: 29, month: 10 });
+  assert.equal((await c.me()).birthdayOffer.amount, 50);
+  await owner.call('/api/admin/settings', { birthdayDiscount: 0 });
+  assert.equal((await c.me()).birthdayOffer, null);
 });

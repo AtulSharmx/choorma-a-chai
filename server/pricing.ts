@@ -39,8 +39,9 @@ export const KULHADS_FOR_REWARD = 7;
  * The customer never picks a flavour; if that chai is sold out, the next chai on the menu is used.
  */
 export function rewardChai(menu: Map<number, MenuItem>, settings: Pick<Settings, 'rewardItemId'>): MenuItem | null {
-  const chais = [...menu.values()].filter((i) => i.price_l !== null);
-  const chosen = chais.find((i) => i.id === settings.rewardItemId) ?? chais.find((i) => i.name === 'Elaichi Chai') ?? chais[0];
+  const large = [...menu.values()].filter((i) => i.price_l !== null);
+  const chosen = large.find((i) => i.id === settings.rewardItemId) ?? large.find((i) => i.name === 'Elaichi Chai') ?? large[0];
+  const chais = large.filter((i) => i.category === chosen.category); // a Large shake is not a chai
   return chosen && !chosen.sold_out ? chosen : (chais.find((i) => !i.sold_out) ?? null);
 }
 
@@ -53,7 +54,8 @@ const DAY_MS = 86_400_000;
 export function unitPrice(item: MenuItem, size: Size | undefined): number {
   const sized = item.price === null;
   if (sized !== (size !== undefined)) throw new PriceError(`Please choose a valid size for ${item.name}.`);
-  const price = sized ? { S: item.price_s, M: item.price_m, L: item.price_l }[size!] : item.price;
+  // A Map, not an object: `size` comes from the customer's browser, and objects also answer to "toString".
+  const price = sized ? new Map([['S', item.price_s], ['M', item.price_m], ['L', item.price_l]]).get(size!) : item.price;
   if (price == null) throw new PriceError(`Please choose a valid size for ${item.name}.`);
   return price;
 }
@@ -79,7 +81,7 @@ export function priceOrder(o: {
 }) {
   // The free chai may be ordered on its own (a ₹0 order).
   if (o.lines.length === 0 && o.discount?.kind !== 'free_chai') throw new PriceError('Your cart is empty.');
-  if (o.lines.length > MAX_LINES) throw new PriceError('Too many items in one order.');
+  if (o.lines.length > MAX_LINES) throw new PriceError(`One order can have ${MAX_LINES} different items. Please remove some.`);
 
   const lines = o.lines.map(({ itemId, size, qty }) => {
     const item = o.menu.get(itemId);

@@ -4,6 +4,7 @@ export type Status = {
   closedReason: string | null;
   closed: 'paused' | 'off_day' | 'hours' | null; // why ordering is closed
   acceptingOrders?: boolean;
+  opens: string; // "at 8:00 AM", "tomorrow at 8:00 AM"
   openTime: string;
   closeTime: string;
   lastOrderTime: string;
@@ -40,9 +41,9 @@ export const priceLabel = (i: MenuItem) => (i.price !== null ? `₹${i.price}` :
 /** Drops lines whose item left the menu or whose size no longer fits (old cart from storage). */
 export function validLines(cart: CartLine[], menu: MenuItem[]) {
   return cart.filter((l) => {
-    const item = menu.find((i) => i.id === l.itemId);
     try {
-      return item && unitPrice(item, l.size) >= 0 && l.qty >= 1;
+      const item = menu.find((i) => i.id === l.itemId);
+      return item && unitPrice(item, l.size) >= 0 && Number.isInteger(l.qty) && l.qty >= 1 && l.qty <= MAX_QTY;
     } catch {
       return false;
     }
@@ -54,6 +55,16 @@ export function addLine(cart: CartLine[], line: CartLine): CartLine[] {
   if (!same) return [...cart, line];
   return cart.map((l) => (l === same ? { ...l, qty: Math.min(MAX_QTY, l.qty + line.qty) } : l));
 }
+
+/** The cart after these lines were ordered: what was added since stays. */
+export const withoutLines = (cart: CartLine[], ordered: CartLine[]) =>
+  cart
+    .map((l) => ({ ...l, qty: l.qty - (ordered.find((o) => o.itemId === l.itemId && o.size === l.size)?.qty ?? 0) }))
+    .filter((l) => l.qty > 0);
+
+/** How many more of this item (and size) still fit in the order. */
+export const roomFor = (cart: CartLine[], itemId: number, size?: Size) =>
+  MAX_QTY - (cart.find((l) => l.itemId === itemId && l.size === size)?.qty ?? 0);
 
 export const itemCount = (cart: CartLine[]) => cart.reduce((n, l) => n + l.qty, 0);
 

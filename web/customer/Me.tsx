@@ -4,13 +4,14 @@ import { normalizePhone } from '../../server/phone.ts';
 import { KULHADS_FOR_REWARD } from '../../server/pricing.ts';
 import { BackIcon, ChevronIcon, GiftIcon, UserIcon } from '../icons.tsx';
 import { Link, navigate } from '../nav.tsx';
-import { load, save } from '../storage.ts';
+import { load, loadSession, save, saveSession } from '../storage.ts';
 import { MONTHS, type Me, type Status } from './cart.ts';
+import { isLive } from './flow.ts';
 
 const STATUS_TEXT: Record<string, string> = {
   new: 'Received',
   preparing: 'Preparing',
-  ready: 'Ready',
+  ready: 'Coming to your table',
   completed: 'Served',
   cancelled: 'Cancelled',
 };
@@ -83,7 +84,7 @@ function RewardTicket({ chai, landed, extra }: { chai?: Status['rewardChai']; la
   return (
     <section className={landed ? 'reward-ticket landed' : 'reward-ticket'} aria-label="Kulhad Club reward">
       <GiftIcon size={30} />
-      <p className="rt-kicker">{landed ? 'Card complete! Your reward is ready' : 'Your Kulhad Club reward is ready'}</p>
+      <p className="rt-title">{landed ? 'Card complete! Your reward is ready' : 'Your Kulhad Club reward is ready'}</p>
       <p className="rt-free num">FREE</p>
       <p className="rt-what">1 Large {chai?.name ?? 'Chai'}</p>
       {chai?.price && (
@@ -112,12 +113,12 @@ export function BirthdayAsk({ onDone, canSkip = true }: { onDone: () => void; ca
     send({ day: Number(f.get('day')), month: Number(f.get('month')) });
   }
   return (
-    <form className="card birthday-ask" onSubmit={save}>
+    <form className="block birthday-ask" onSubmit={save}>
       <p>
-        <b>When’s your birthday?</b> A gift that week.
+        <b>When's your birthday?</b> A gift that week.
       </p>
       <div className="birthday-fields">
-        <label>
+        <label className="field">
           Day
           <select name="day" required defaultValue="">
             <option value="" disabled>
@@ -130,7 +131,7 @@ export function BirthdayAsk({ onDone, canSkip = true }: { onDone: () => void; ca
             ))}
           </select>
         </label>
-        <label>
+        <label className="field">
           Month
           <select name="month" required defaultValue="">
             <option value="" disabled>
@@ -170,7 +171,7 @@ export const initialOf = (name = '') => (Array.from(name.trim())[0] ?? '').toUpp
 export function MePage({ me, status }: { me?: Me; status?: Status }) {
   const [saved, setSaved] = useState(() => load('customer', { name: '', phone: '' }));
   const [editing, setEditing] = useState(() => !normalizePhone(saved.phone));
-  const [typed, setTyped] = useState(saved.phone);
+  const [typed, setTyped] = useState(saved.phone ?? '');
   const savedPhone = normalizePhone(saved.phone);
   const name = saved.name || me?.name || ''; // as typed in their last order
   // Arriving from the "+1 Kulhad earned!" popup: the new kulhad stamps in (once).
@@ -184,7 +185,8 @@ export function MePage({ me, status }: { me?: Me; status?: Status }) {
     e.preventDefault();
     if (!normalizePhone(typed)) return;
     const next = { ...saved, phone: typed.trim() };
-    save('customer', next); // the checkout fills it in from here too
+    save('customer', next); // the checkout fills it in from here too, also when it was half filled in before
+    saveSession('draft', { ...loadSession('draft', {}), phone: next.phone });
     setSaved(next);
     setEditing(false);
   }
@@ -195,15 +197,15 @@ export function MePage({ me, status }: { me?: Me; status?: Status }) {
   return (
     <main className="page me">
       <header className="page-head">
-        <Link to="/menu" className="icon-button" aria-label="Back to the menu">
+        <Link to="/menu" back className="icon-button" aria-label="Back to the menu">
           <BackIcon />
         </Link>
         <h1>My account</h1>
       </header>
 
       {editing ? (
-        <form className="card" onSubmit={savePhone}>
-          <label>
+        <form className="block" onSubmit={savePhone}>
+          <label className="field">
             Your mobile number
             <input
               type="tel"
@@ -220,21 +222,22 @@ export function MePage({ me, status }: { me?: Me; status?: Status }) {
           </button>
         </form>
       ) : (
-        <div className="card profile-card">
+        <div className="profile">
           <span className="profile-avatar" aria-hidden="true">
             {initialOf(name) || <UserIcon />}
           </span>
           <p>
-            <b className="profile-name">{name || 'Your account'}</b>
-            <br />
-            <span className="muted">{savedPhone && formatPhone(savedPhone)}</span>
+            <b>{name || 'Your account'}</b>
+            {savedPhone && formatPhone(savedPhone)}
           </p>
-          <button onClick={() => setEditing(true)}>Change</button>
+          <button className="text-button" onClick={() => setEditing(true)}>
+            Change
+          </button>
         </div>
       )}
 
       {!editing && me && !me.known && (
-        <div className="card">
+        <div className="block">
           <p>
             No orders from this phone yet. Collect {KULHADS_FOR_REWARD} kulhads (one per order of ₹49 or more) and get a FREE
             Large Chai. Your card shows here after your first order.
@@ -245,40 +248,37 @@ export function MePage({ me, status }: { me?: Me; status?: Status }) {
         </div>
       )}
       {!editing && otherNumber && (
-        <p className="card">
+        <p className="hint">
           This phone ordered with the number ending in <b>{me!.phoneLast4}</b>, so its Kulhad Club card is shown below. To build a card
           for {savedPhone && formatPhone(savedPhone)}, order once with it from this phone.
         </p>
       )}
       {!editing && me?.known && !me.verified && (
-        <p className="card">
+        <p className="hint">
           Your Kulhad Club card starts when your first order is served: 1 kulhad per order of ₹49 or more,{' '}
           {KULHADS_FOR_REWARD} kulhads = FREE Large Chai.
         </p>
       )}
       {!editing && me?.verified && (
-        <>
-          <KulhadCard stamps={me.stamps ?? 0} chai={status?.rewardChai} landed={landed} />
-        </>
+        <KulhadCard stamps={me.stamps ?? 0} chai={status?.rewardChai} landed={landed} />
       )}
 
       {!editing && me && me.orders.length > 0 && (
-        <section>
+        <section className="block past-orders">
           <h2>Past orders</h2>
-          <ul className="rows past-orders">
+          <ul>
             {me.orders.map((o) => (
               <li key={o.id}>
-                <Link to={`/order/${o.id}`} className="row">
-                  <span className="num token-small">#{o.token}</span>
+                <Link to={`/order/${o.id}`}>
+                  <span className="num">#{o.token}</span>
                   <span className="row-text">
                     <span className="item-name">
                       {new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}
                       {o.table && `, Table ${o.table}`}
                     </span>
-                    <span className="muted">
-                      {STATUS_TEXT[o.status] ?? o.status} · ₹{o.total}
-                    </span>
+                    <span className={isLive(o.status) ? 'live' : 'muted'}>{STATUS_TEXT[o.status] ?? o.status}</span>
                   </span>
+                  <span className="price">₹{o.total}</span>
                   <ChevronIcon />
                 </Link>
               </li>

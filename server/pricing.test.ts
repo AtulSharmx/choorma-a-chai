@@ -104,3 +104,10 @@ test("reward chai: the owner's choice; another chai if it's sold out", () => {
   const chais = ['Elaichi Chai', 'Adrak Chai', 'Chocolate Chai', 'Rose Chai', 'Paan Chai', 'Kesar Chai'];
   assert.equal(pick(null, chais), undefined);
 });
+
+test('reward chai: never something else that happens to have a Large size', () => {
+  const chai = { ...DEFAULT_SETTINGS, rewardItemId: null };
+  const items = [...menu.values()].map((i) => (i.category === 'Chai' ? { ...i, sold_out: 1 } : i));
+  const falooda = { ...items[0], id: 999, category: 'Shakes', name: 'Royal Falooda', price: null, price_s: 80, price_m: 120, price_l: 160, sold_out: 0 };
+  assert.equal(rewardChai(new Map([...items, falooda].map((i) => [i.id, i])) as typeof menu, chai), null);
+});

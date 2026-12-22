@@ -17,7 +17,7 @@ const sessionId = (req: Request) => {
   return token && sha256(token).toString('hex');
 };
 
-/** Role of the logged-in session, or null. Each call counts as activity. */
+/** Role of the logged-in session, or null. Each call counts as activity, except what the dashboard asks for by itself. */
 export function sessionRole(db: DB, req: Request): Role | null {
   const id = sessionId(req);
   if (!id) return null;
@@ -30,7 +30,8 @@ export function sessionRole(db: DB, req: Request): Role | null {
     db.prepare('DELETE FROM sessions WHERE id = ?').run(id);
     return null;
   }
-  db.prepare('UPDATE sessions SET last_seen_at = ? WHERE id = ?').run(now, id);
+  const automatic = s.role === 'owner' && /^\/api\/admin\/(live|events)$/.test(req.originalUrl);
+  if (!automatic) db.prepare('UPDATE sessions SET last_seen_at = ? WHERE id = ?').run(now, id);
   return s.role;
 }
 
@@ -54,7 +55,7 @@ function passwordProblem(p: unknown): string | null {
 export function authRouter(db: DB, setupCode: string | null) {
   const r = Router();
   const setupLimit = rateLimit(10, 15 * 60_000);
-  const loginLimit = rateLimit(10, 15 * 60_000);
+  const loginLimit = rateLimit(20, 15 * 60_000, { failedOnly: true });
   const setupNeeded = () => !db.prepare('SELECT 1 FROM users').get();
 
   r.get('/me', (req, res) => {

@@ -52,8 +52,11 @@ setInterval(birthdays, 5 * 60_000);
 
 if (prod) {
   const dist = join(import.meta.dirname, '../dist');
+  // Built files have a hash in their name, so phones keep them for a year. One that no longer exists (a page opened
+  // before an update) must be a 404, not the HTML page below.
+  app.use('/assets', express.static(join(dist, 'assets'), { maxAge: '365d', immutable: true, fallthrough: false }));
   app.use(express.static(dist, { redirect: false }));
-  app.get('/{*path}', (_req, res) => res.sendFile(join(dist, 'index.html')));
+  app.get('/{*path}', (req, res) => (/\.\w+$/.test(req.path) ? res.status(404).end() : res.sendFile(join(dist, 'index.html'))));
 } else {
   const { createServer: createVite } = await import('vite');
   const vite = await createVite({ server: { middlewareMode: true, hmr: { server } }, appType: 'spa' });
